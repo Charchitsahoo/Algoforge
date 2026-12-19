@@ -2,6 +2,7 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
+import mongoose from 'mongoose';
 import cookieParser from 'cookie-parser';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
@@ -34,6 +35,17 @@ export function createApp() {
   });
 
   app.get('/', (_req, res) => res.json({ name: 'AlgoForge API', version: '0.2.0' }));
+  // Render health check: no DB call, always 200 while the process is up, so a brief Atlas
+  // hiccup doesn't make Render restart the service. Reports DB state for visibility.
+  app.get('/health', (_req, res) => {
+    const states = ['disconnected', 'connected', 'connecting', 'disconnecting'];
+    res.set('Cache-Control', 'no-store').json({
+      status: 'ok',
+      uptime: Math.round(process.uptime()),
+      db: states[mongoose.connection.readyState] ?? 'unknown',
+    });
+  });
+  // Deeper check that pings MongoDB (also counts as activity for Atlas)
   app.use('/api/health', healthRouter);
 
   app.use('/api/auth', authRouter);

@@ -2,6 +2,10 @@ import mongoose from 'mongoose';
 
 const isProd = process.env.NODE_ENV === 'production';
 
+// Registered once at load, so retries never stack duplicate listeners
+mongoose.connection.on('disconnected', () => console.warn('[db] disconnected'));
+mongoose.connection.on('reconnected', () => console.info('[db] reconnected'));
+
 /**
  * Connect once at boot and reuse the pool for every request.
  * Low-latency settings:
@@ -25,11 +29,27 @@ export async function connectDB(uri = process.env.MONGODB_URI) {
     compressors: ['zlib'],
   });
 
-  mongoose.connection.on('disconnected', () => console.warn('[db] disconnected'));
-  mongoose.connection.on('reconnected', () => console.info('[db] reconnected'));
-
   console.info(`[db] connected to ${mongoose.connection.host}`);
   return mongoose.connection;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Connect with exponential backoff (2s, 4s, 8s, ...). Handles a brief Atlas/network hiccup
+ * during deploy or cold start. Throws after the last attempt so the caller can exit and let
+ * Render restart the service. The error message is logged without the connection string.
+ */
+export async function connectWithRetry({ attempts = 5, baseDelayMs = 2000 } = {}) {
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      return await connectDB();
+    } catch (err) {
+      console.error(`[db] connection attempt ${i}/${attempts} failed: ${err.message}`);
+      if (i === attempts) throw err;
+      await sleep(baseDelayMs * 2 ** (i - 1));
+    }
+  }
 }
 
 /** Round-trip ping to the database. Returns latency in ms. */
