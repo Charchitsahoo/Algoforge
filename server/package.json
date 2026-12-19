@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node src/index.js",
-    "keepalive": "node --env-file-if-exists=.env scripts/keepalive.js"
+    "keepalive": "node --env-file-if-exists=.env scripts/keepalive.js",
+    "smoke": "node --env-file-if-exists=.env scripts/smoke-test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -22,7 +23,7 @@
     "google-auth-library": "^9.15.1",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.15.0",
-    "zod": "^3.25.0"
+    "mongoose": "^9.13.6",
+    "zod": "^4.6.7"
   }
 }
