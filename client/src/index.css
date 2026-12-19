@@ -1,0 +1,38 @@
+:root {
+  --bg: #0f1115; --panel: #171a21; --text: #e6e8ee; --muted: #8b92a5;
+  --accent: #7c9cff; --good: #4ade80; --bad: #f87171;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--accent); text-decoration: none; }
+.nav { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; border-bottom: 1px solid #222632; }
+.brand { font-weight: 700; font-size: 1.2rem; color: var(--text); }
+main { max-width: 960px; margin: 0 auto; padding: 40px 24px; }
+.hero h1 { font-size: 2.2rem; margin: 0 0 8px; }
+.muted { color: var(--muted); }
+.card { background: var(--panel); border: 1px solid #222632; border-radius: 12px; padding: 20px 24px; margin-top: 28px; }
+.card h2 { margin-top: 0; font-size: 1.1rem; }
+.card ul { margin: 0; padding-left: 18px; line-height: 1.9; }
+.good { color: var(--good); } .bad { color: var(--bad); }
+
+/* --- Phase 2: auth --- */
+.nav-links { display: flex; align-items: center; gap: 16px; }
+.nav-links a.active { color: var(--text); }
+.avatar { width: 30px; height: 30px; border-radius: 50%; }
+.btn { background: var(--accent); color: #0b0d12; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; font-size: 0.95rem; }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.small-btn { padding: 6px 12px; color: #0b0d12; }
+.btn-link { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 0.95rem; }
+.btn-link:hover { color: var(--text); }
+.auth-card { max-width: 400px; margin: 20px auto; }
+.auth-card h1 { font-size: 1.6rem; margin: 0 0 4px; }
+.auth-card form { display: flex; flex-direction: column; gap: 14px; }
+.auth-card label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+.auth-card input { background: var(--bg); border: 1px solid #2a2f3d; color: var(--text); border-radius: 8px; padding: 10px 12px; font-size: 0.95rem; }
+.auth-card input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.google-btn { min-height: 44px; margin-top: 16px; }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--muted); margin: 16px 0; font-size: 0.85rem; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #2a2f3d; }
+.small { font-size: 0.85rem; }

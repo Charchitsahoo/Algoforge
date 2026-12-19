@@ -1,0 +1,30 @@
+name: Keep database and API alive
+
+on:
+  schedule:
+    # Every 3 days at 03:17 UTC. Atlas Free pauses after 30 idle days, so this leaves a wide margin.
+    - cron: '17 3 */3 * *'
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      API_HEALTH_URL: ${{ secrets.API_HEALTH_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install server deps
+        working-directory: server
+        run: npm install --omit=dev --no-audit --no-fund
+      - name: Ping MongoDB directly
+        working-directory: server
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: node scripts/keepalive.js
+      - name: Ping deployed API (optional)
+        if: ${{ env.API_HEALTH_URL != '' }}
+        run: curl -fsS --max-time 60 "$API_HEALTH_URL" || true
