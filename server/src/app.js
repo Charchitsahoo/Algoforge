@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
 import { notFound, errorHandler } from './middleware/error.js';
+import { getAllowedOrigins, originGuard } from './middleware/origin.js';
 
 export function createApp() {
   const app = express();
@@ -14,10 +15,11 @@ export function createApp() {
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // behind Render/Railway/Nginx
 
-  const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim());
+  const origins = getAllowedOrigins(); // from CLIENT_URL (falls back to CLIENT_ORIGIN, then localhost in dev)
 
   app.use(helmet());
   app.use(cors({ origin: origins, credentials: true, maxAge: 86400 })); // cache preflight for 24h
+  app.use(originGuard(origins)); // block cross-site POST/PUT/PATCH/DELETE from unknown origins
   app.use(compression({ threshold: 1024 })); // gzip responses > 1KB
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());

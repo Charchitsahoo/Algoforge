@@ -20,8 +20,16 @@ export function verifyToken(token) {
   return jwt.verify(token, secret(), { algorithms: ['HS256'] });
 }
 
+export const SAMESITE_VALUES = ['lax', 'strict', 'none'];
+
+// Production defaults to 'none': the Vercel frontend and Render API are different sites,
+// so the browser only sends the cookie cross-site with SameSite=None; Secure.
+export function getSameSite() {
+  return (process.env.COOKIE_SAMESITE || (isProd() ? 'none' : 'lax')).toLowerCase();
+}
+
 function cookieOptions() {
-  const sameSite = (process.env.COOKIE_SAMESITE || 'lax').toLowerCase();
+  const sameSite = getSameSite();
   return {
     httpOnly: true, // JS can't read it → safe from XSS token theft
     secure: isProd() || sameSite === 'none',

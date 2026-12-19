@@ -1,5 +1,7 @@
 import { createApp } from './app.js';
 import { connectWithRetry, disconnectDB } from './config/db.js';
+import { getAllowedOrigins } from './middleware/origin.js';
+import { SAMESITE_VALUES } from './utils/token.js';
 
 const isProd = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT) || 5000; // Render injects PORT
@@ -13,6 +15,22 @@ function checkEnv() {
   if (isProd && process.env.JWT_SECRET.length < 32) {
     throw new Error('JWT_SECRET must be at least 32 characters in production');
   }
+
+  const uri = process.env.MONGODB_URI;
+  if (!/^mongodb(\+srv)?:\/\//.test(uri)) throw new Error('MONGODB_URI must start with mongodb:// or mongodb+srv://');
+  if (/[<>]/.test(uri)) throw new Error('MONGODB_URI still contains a <placeholder>: replace it with your real value');
+
+  const sameSite = process.env.COOKIE_SAMESITE;
+  if (sameSite && !SAMESITE_VALUES.includes(sameSite.toLowerCase())) {
+    throw new Error('COOKIE_SAMESITE must be one of: lax, strict, none');
+  }
+
+  const origins = getAllowedOrigins(); // throws a clear error on a malformed CLIENT_URL
+  if (isProd && origins.some((o) => /localhost|127\.0\.0\.1/.test(o))) {
+    console.warn('[api] CLIENT_URL contains localhost in production. Is that intended?');
+  }
+  console.info(`[api] CORS allows: ${origins.join(', ')}`);
+
   if (!process.env.GOOGLE_CLIENT_ID) console.warn('[api] GOOGLE_CLIENT_ID not set: Google sign-in disabled');
 }
 
