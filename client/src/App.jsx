@@ -10,6 +10,7 @@ const Register = lazy(() => import('./pages/Register.jsx'));
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
 const Problems = lazy(() => import('./pages/Problems.jsx'));
 const ProblemDetail = lazy(() => import('./pages/ProblemDetail.jsx'));
+const Visualize = lazy(() => import('./pages/Visualize.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 function Nav() {
@@ -19,6 +20,7 @@ function Nav() {
       <Link to="/" className="brand">AlgoForge</Link>
       <nav className="nav-links">
         <NavLink to="/problems">Problems</NavLink>
+        <NavLink to="/visualize">Visualize</NavLink>
         {loading ? null : user ? (
           <>
             <NavLink to="/dashboard">Dashboard</NavLink>
@@ -38,7 +40,7 @@ function Nav() {
 
 export default function App() {
   // The editor needs more room than the text pages
-  const wide = /^\/problems\/[^/]+/.test(useLocation().pathname);
+  const wide = /^\/(problems\/[^/]+|visualize)/.test(useLocation().pathname);
   return (
     <div className="app">
       <Nav />
@@ -50,6 +52,8 @@ export default function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/problems" element={<Problems />} />
             <Route path="/problems/:slug" element={<ProblemDetail />} />
+            <Route path="/visualize" element={<Visualize />} />
+            <Route path="/visualize/:algo" element={<Visualize />} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
