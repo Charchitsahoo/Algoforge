@@ -226,3 +226,58 @@ The two values must be identical, or the server answers "Google sign-in failed".
 | Popup says "origin_mismatch" or "origin is not allowed" | The site's exact address is not in Authorized JavaScript origins (check `https`, no trailing slash), or wait a few minutes |
 | "Google sign-in failed" on the site | `GOOGLE_CLIENT_ID` on Render differs from the frontend's |
 | "Access blocked: app not verified" or only some accounts work | Audience is still *Testing*: publish the app or add test users |
+
+---
+
+## Part D: Production test checklist (Phase 10)
+
+Run after every deployment that touches auth or the proxy. "Result" is what was observed on the live site on 2026-12-20.
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| 1 | `/api/health` through Vercel | `status ok`, `db connected` | Pass (about 62 ms to Atlas) |
+| 2 | Open `/login` | Page and Google button render | Pass |
+| 3 | Open `/dashboard` signed out | Redirect to `/login` | Pass |
+| 4 | `GET /api/auth/me` signed out | 401 `Not signed in`, `Cache-Control: no-store` | Pass |
+| 5 | Login with an empty body | 400 with field errors | Pass |
+| 6 | Register with bad email and weak password | 400 with all four messages | Pass |
+| 7 | `POST /api/auth/google` with no token | 400 | Pass |
+| 8 | Unknown `/api/...` path | 404 JSON | Pass |
+| 9 | Security headers | HSTS, `nosniff`, `X-Frame-Options: DENY`, no `X-Powered-By` | Pass |
+| 10 | Rate-limit address (`/api/debug/ip` with `DEBUG_CLIENT_IP=1`) | `ip` is your own public IP with `TRUST_PROXY=4` | Pass |
+| 11 | `Origin` header reaches the server through Vercel | Your Vercel address | Pass |
+| 12 | Sign up, sign out, sign in with a password account | Works, cookie is first-party | Reported working by the project owner |
+| 13 | Google sign-in on the live site | Dashboard shows `google` | Needs the owner's Google account: do it by hand |
+| 14 | `/api/debug/ip` is gone | "Route not found" | **Failed at test time: `DEBUG_CLIENT_IP` was still set on Render. Delete it.** |
+
+### Cleanup of test accounts
+Accounts created while testing stay in Atlas. Delete them: Atlas > Browse Collections > `algoforge` > `users`, filter by the test email, delete the document.
+
+### Things that are normal
+- First request after 15 idle minutes takes up to about a minute (Render free plan). The site shows a "server is waking up" hint.
+- Unknown page addresses return HTTP 200 with the app's own "not found" page, because the site is a single-page app.
+- Two moderate `npm audit` notes about `uuid` (through `google-auth-library`) are known and accepted; they only matter if a buffer is passed to `uuid`.
+
+---
+
+## Part E: Every file changed for deployment
+
+| File | Why |
+|---|---|
+| `render.yaml` (new) | Render Blueprint: service, region, health check, env vars without secrets |
+| `DEPLOYMENT.md` (new) | This guide |
+| `client/vercel.json` (new) | `/api` proxy to Render, SPA fallback, security headers, asset caching |
+| `client/tests/api.test.mjs` (new) | Tests for the API client |
+| `client/package-lock.json`, `server/package-lock.json` (new) | Reproducible installs (`npm ci`) |
+| `server/scripts/smoke-test.js` (new) | `npm run smoke` against the real database |
+| `server/src/middleware/origin.js` (new) | CORS allow-list from `CLIENT_URL` and cross-site request guard |
+| `server/src/index.js` | `PORT`/`0.0.0.0`, env validation, start listening before DB, graceful shutdown |
+| `server/src/app.js` | `/health`, `TRUST_PROXY`, no-store on auth, off-by-default IP diagnostic |
+| `server/src/config/db.js` | Pool settings, retry with backoff |
+| `server/src/utils/token.js` | Cookie `SameSite` and `Secure` rules for production |
+| `server/package.json` | Engines, `start`, `smoke`, upgraded dependencies (Mongoose 9, zod 4) |
+| `server/.env.example`, `client/.env.example` | Placeholders only |
+| `client/src/lib/api.js` | Same-origin base URL, retries for cold starts, friendly errors |
+| `client/src/main.jsx`, `client/src/components/ProtectedRoute.jsx` | Warm-up ping and "server is waking up" hint |
+| `client/vite.config.js` | Dev and preview proxy, `DEV_API_TARGET` |
+| `client/package.json` | Engines, `test` script |

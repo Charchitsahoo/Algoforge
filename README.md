@@ -48,6 +48,10 @@ Setup: move `deploy/keepalive.yml` to `.github/workflows/keepalive.yml`, push th
 3. Under **Authorized JavaScript origins** add `http://localhost:5173` and `http://localhost` (add your production URL later). No redirect URI is needed.
 4. Copy the Client ID into **both** `server/.env` (`GOOGLE_CLIENT_ID`) and `client/.env` (`VITE_GOOGLE_CLIENT_ID`).
 
+## Deployment
+Live setup: React on Vercel, Express API on Render, MongoDB Atlas. Vercel proxies `/api/*` to Render so the login cookie is first-party.
+Step-by-step guide, environment variables, Google OAuth setup, test checklist and troubleshooting are in [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Run locally
 1. Create a free cluster at mongodb.com/atlas (region: AWS Mumbai). Add a database user and allow your IP under Network Access.
 2. API:
