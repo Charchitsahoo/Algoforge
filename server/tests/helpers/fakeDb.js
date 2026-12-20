@@ -70,11 +70,13 @@ export function fakeModel(initial = []) {
     },
     async bulkWrite(ops) {
       this.writes++;
+      let upsertedCount = 0; let modifiedCount = 0;
       for (const { updateOne: { filter, update, upsert } } of ops) {
         const i = rows.findIndex((d) => matches(d, filter));
-        if (i >= 0) Object.assign(rows[i], update.$set);
-        else if (upsert) rows.push({ _id: `n${rows.length}`, ...update.$set });
+        if (i >= 0) { Object.assign(rows[i], update.$set); modifiedCount++; }
+        else if (upsert) { rows.push({ _id: `n${rows.length}`, ...update.$set }); upsertedCount++; }
       }
+      return { upsertedCount, modifiedCount, matchedCount: modifiedCount };
     },
     async deleteMany(f) { for (let i = rows.length - 1; i >= 0; i--) if (matches(rows[i], f)) rows.splice(i, 1); },
   };

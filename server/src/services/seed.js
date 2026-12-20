@@ -14,7 +14,12 @@ export async function seedProblems({ Problem, ProblemTests }, data, { dryRun = f
       else { stats.unchanged++; continue; }
       ops.push({ updateOne: { filter: { slug: doc.slug }, update: { $set: doc }, upsert: true } });
     }
-    if (ops.length && !dryRun) await Model.bulkWrite(ops, { ordered: false });
+    if (ops.length && !dryRun) {
+      // throwOnValidationError: with ordered:false Mongoose otherwise drops documents that fail casting without an error.
+      const res = await Model.bulkWrite(ops, { ordered: false, throwOnValidationError: true });
+      const written = (res.upsertedCount || 0) + (res.modifiedCount || 0) + (res.matchedCount || 0);
+      if (written < ops.length) throw new Error(`${label}: only ${written} of ${ops.length} writes were applied`);
+    }
     const stale = [...known.keys()].filter((s) => !docs.some((d) => d.slug === s));
     stats.stale = stale.length;
     if (prune && stale.length && !dryRun) {

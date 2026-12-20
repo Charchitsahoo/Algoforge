@@ -252,3 +252,18 @@ test('list uses few database reads per request', async () => {
   await get('/api/problems?limit=20', cookie(tokenA));
   assert.equal(Problem.reads + Progress.reads - b2, 3); // page + count + one progress lookup
 });
+
+// Runs every seed document through the real Mongoose schema (casting + validation). The fake DB used elsewhere in
+// this file skips the schema, which is how a bad `signature.params` definition once got through unnoticed.
+test('every problem and test document passes the real Mongoose schema', async () => {
+  const { Problem } = await import('../src/models/Problem.js');
+  const { ProblemTests } = await import('../src/models/ProblemTests.js');
+  const data = JSON.parse(readFileSync(new URL('../data/problems.json', import.meta.url), 'utf8'));
+  for (const doc of data.problems) {
+    const m = new Problem(doc);
+    const err = m.validateSync();
+    assert.equal(err, undefined, `${doc.slug}: ${err?.message}`);
+    assert.equal(m.signature.params[0].type, doc.signature.params[0].type, `${doc.slug}: param type lost in cast`);
+  }
+  for (const doc of data.tests) assert.equal(new ProblemTests(doc).validateSync(), undefined, doc.slug);
+});

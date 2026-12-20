@@ -29,7 +29,9 @@ const problemSchema = new mongoose.Schema(
     examples: [exampleSchema],
     signature: {
       name: String,
-      params: [{ _id: false, name: String, type: String }],
+      // `type` is a field name here, so it must be declared as { type: { type: String } }; a bare `type: String`
+      // makes Mongoose read the whole array as [String] and every document fails to cast.
+      params: [{ _id: false, name: String, type: { type: String } }],
       returns: String,
     },
     starters: { cpp: String, python: String, javascript: String },
