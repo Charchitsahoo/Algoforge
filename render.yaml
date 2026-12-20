@@ -17,6 +17,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Render's proxy chain is: client, Cloudflare, Render internal (measured 2026-12-20 with /debug/ip),
+      # so the real visitor is the 3rd entry from the right. Used for per-user login rate limits.
+      - key: TRUST_PROXY
+        value: "3"
       - key: MONGODB_URI
         sync: false
       # Render generates a random 256-bit secret for you (never shown in git).
