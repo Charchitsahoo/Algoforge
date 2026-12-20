@@ -452,3 +452,29 @@ The script never calls the debug route and never signs in.
 | `GOOGLE_CLIENT_ID` | Google sign-in | The Google button doesn't work |
 
 On Vercel, `VITE_CLIENT_SECRET` should not exist. Only the Google client ID (`VITE_GOOGLE_CLIENT_ID`) belongs in the frontend.
+
+## Part J: Hardening notes
+
+**Sign-in and accounts.** Registering with an email that already belongs to a Google account is refused with a message to use Google instead. Nothing proves the person registering owns that email, so a password is never added to an existing Google account. If someone signs in with Google on an account that has a password, the password is removed at that moment, because it could have been set by somebody who did not own the email. That account then signs in with Google only.
+
+**Indexes.** Production runs with autoIndex off, so indexes are created on purpose. After deploying this change, run this once from the `server` folder with `MONGODB_URI` set to the Atlas string in your local `.env`:
+
+```
+npm run seed
+```
+
+It only creates indexes that are missing (including the unique email and Google id indexes on users and the expiry indexes on the usage and hint cache) and does not delete or overwrite data.
+
+**Rate limits.** Every route has a per-IP ceiling of 300 requests a minute, on top of the stricter limits on auth, reads, execution and AI. `/health` and `/api/health/live` are exempt so uptime pings are never blocked. `GLOBAL_RATE_LIMIT` changes the number without a code change. Only failed logins count towards the login limit.
+
+**Crashes.** An uncaught exception is logged and the server shuts down cleanly, so Render restarts it. The React app has an error boundary that shows a reload button instead of a blank page.
+
+**Backups.** Atlas free clusters have no automatic backups, and accounts and progress exist in one copy. From the `server` folder:
+
+```
+npm run backup
+```
+
+It writes `backups/algoforge-<date>.json` at the project root with users (no password hashes), progress and submissions. It only reads. The folder is in `.gitignore` because the file contains emails, so keep it private. Running it weekly is a reasonable habit. The problem library does not need a backup because `npm run seed` rebuilds it from the repo.
+
+**Rollback.** Render keeps previous deploys: Dashboard, the service, Events, then Rollback on an earlier deploy. Vercel does the same under Deployments, Promote to Production. Git history is the third fallback (`git revert <commit>` then push).

@@ -15,22 +15,17 @@ function issueSession(res, user, status = 200) {
   res.status(status).json({ user: user.toPublic() });
 }
 
-export async function register(req, res) {
+export function createAuthHandlers({ User, verifyGoogle }) {
+async function register(req, res) {
   const { name, email, password } = req.body;
   const existing = await User.findOne({ email }).select('+passwordHash');
 
   if (existing?.passwordHash) throw new ApiError(409, 'An account with this email already exists');
+  // A password is never added to an existing Google account here: nothing proves the caller owns the email,
+  // so allowing it would let anyone take over that account.
+  if (existing) throw new ApiError(409, 'This email already uses Google sign-in. Continue with Google instead.');
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-
-  if (existing) {
-    // Google-only account adding a password
-    existing.passwordHash = passwordHash;
-    existing.providers.addToSet('password');
-    existing.lastLoginAt = new Date();
-    await existing.save();
-    return issueSession(res, existing);
-  }
 
   const user = await User.create({
     name, email, passwordHash, providers: ['password'], lastLoginAt: new Date(),
@@ -38,7 +33,7 @@ export async function register(req, res) {
   issueSession(res, user, 201);
 }
 
-export async function login(req, res) {
+async function login(req, res) {
   const { email, password } = req.body;
   const user = await User.findOne({ email }).select('+passwordHash');
 
@@ -55,14 +50,13 @@ export async function login(req, res) {
   issueSession(res, user);
 }
 
-export async function googleLogin(req, res) {
+async function googleLogin(req, res) {
   const audience = process.env.GOOGLE_CLIENT_ID;
   if (!audience) throw new ApiError(500, 'Google sign-in is not configured');
 
   let payload;
   try {
-    const ticket = await googleClient.verifyIdToken({ idToken: req.body.credential, audience });
-    payload = ticket.getPayload();
+    payload = await verifyGoogle(req.body.credential, audience);
   } catch {
     throw new ApiError(401, 'Google sign-in failed. Please try again.');
   }
@@ -85,8 +79,17 @@ export async function googleLogin(req, res) {
     return issueSession(res, user, 201);
   }
 
-  // Link Google to an existing email/password account (Google has verified the email)
-  if (!user.googleId) user.googleId = payload.sub;
+  // Link Google to an existing email/password account (Google has verified the email). The password on such an
+  // account was never verified, so anyone could have registered this email first. Drop it: the real owner now
+  // holds the account through Google, and a pre-registered password cannot survive the link.
+  if (!user.googleId) {
+    const hadPassword = await User.exists({ _id: user._id, passwordHash: { $exists: true, $ne: null } });
+    if (hadPassword) {
+      await User.updateOne({ _id: user._id }, { $unset: { passwordHash: 1 }, $pull: { providers: 'password' } });
+      user.providers.pull('password'); // keep the in-memory document in step with the update above
+    }
+    user.googleId = payload.sub;
+  }
   if (!user.avatar && payload.picture) user.avatar = payload.picture;
   user.providers.addToSet('google');
   user.lastLoginAt = new Date();
@@ -94,7 +97,7 @@ export async function googleLogin(req, res) {
   issueSession(res, user);
 }
 
-export async function me(req, res) {
+async function me(req, res) {
   const user = await User.findById(req.user.id);
   if (!user) {
     clearAuthCookie(res);
@@ -103,7 +106,16 @@ export async function me(req, res) {
   res.json({ user: user.toPublic() });
 }
 
-export function logout(_req, res) {
+function logout(_req, res) {
   clearAuthCookie(res);
   res.json({ ok: true });
 }
+
+return { register, login, googleLogin, me, logout };
+}
+
+const defaultHandlers = createAuthHandlers({
+  User,
+  verifyGoogle: async (idToken, audience) => (await googleClient.verifyIdToken({ idToken, audience })).getPayload(),
+});
+export const { register, login, googleLogin, me, logout } = defaultHandlers;

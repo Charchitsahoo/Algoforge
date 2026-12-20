@@ -4,6 +4,7 @@ import cors from 'cors';
 import compression from 'compression';
 import mongoose from 'mongoose';
 import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
 import problemsRouter from './routes/problems.js';
@@ -28,6 +29,16 @@ export function createApp() {
   app.use(helmet());
   app.use(cors({ origin: origins, credentials: true, maxAge: 86400 })); // cache preflight for 24h
   app.use(originGuard(origins)); // block cross-site POST/PUT/PATCH/DELETE from unknown origins
+  // Broad per-IP ceiling for every route, including ones without their own limiter (health, 404s, auth/me).
+  // Route-specific limiters below are stricter. Generous enough that normal use never reaches it.
+  app.use(rateLimit({
+    windowMs: 60 * 1000,
+    limit: Number(process.env.GLOBAL_RATE_LIMIT) || 300,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    skip: (req) => req.path === '/health' || req.path === '/api/health/live', // keep uptime pings and warm-ups unblocked
+    message: { error: { message: 'Too many requests. Slow down a little.' } },
+  }));
   app.use(compression({ threshold: 1024 })); // gzip responses > 1KB
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());

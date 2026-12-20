@@ -66,6 +66,11 @@ async function main() {
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('unhandledRejection', (err) => console.error('[api] unhandled rejection:', err));
+  // Last resort: the process may be in an unknown state, so log, drain quickly and let Render restart it.
+  process.on('uncaughtException', (err) => {
+    console.error('[api] uncaught exception:', err);
+    shutdown('uncaughtException');
+  });
 
   // If every retry fails, exit non-zero so Render restarts the service
   await connectWithRetry().catch((err) => {
