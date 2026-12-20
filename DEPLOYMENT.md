@@ -79,11 +79,16 @@ The sign-in rate limit counts attempts per IP address. Render puts a proxy chain
 high and an attacker can fake an address. Check it once:
 1. Render > service > **Environment** > add `DEBUG_CLIENT_IP` = `1` > save (the service restarts).
 2. Find your own public IP (search "what is my IP").
-3. Open `https://<your-service>.onrender.com/debug/ip`. You get `ip`, `xForwardedFor`, `trustProxy`.
+3. Open `https://<your-site>.vercel.app/api/debug/ip` (through Vercel, which is how real visitors arrive). You get `ip`,
+   `xForwardedFor`, `trustProxy` and more. The same path also works directly on the Render address.
 4. If `ip` equals your public IP, keep the default. Otherwise look at `xForwardedFor`: count from the
    **right** until your IP appears. If it is the 2nd entry from the right, set `TRUST_PROXY` = `2`.
 5. Reload `/debug/ip` and confirm `ip` is now your public IP.
-6. **Delete `DEBUG_CLIENT_IP`** from the Environment tab. The page then returns 404.
+6. **Delete `DEBUG_CLIENT_IP`** from the Environment tab. The page then returns "Route not found".
+
+**Re-measure after Vercel was added (Phase 9):** the chain changes because Vercel sits in front of Render, so repeat
+these steps against the Vercel address. In the browser console on your Vercel site you can also check the Origin header:
+`fetch('/api/debug/ip', {method:'POST'}).then(r=>r.json()).then(console.log)` and read `origin` (it should be your Vercel address).
 
 ### A6. Free-plan behaviour
 Free web services spin down after 15 minutes without traffic and take about a minute to wake on the next
@@ -170,3 +175,52 @@ This proves the React app, the Render API and Atlas work together, using your ow
    - Atlas > Browse Collections > `algoforge.users`: your user exists and `passwordHash` starts with `$2`, so no plain-text password is stored.
    - The first request after Render has been idle can take up to a minute. That is the free plan waking up.
 5. To go back to a local API, delete the `DEV_API_TARGET` line.
+
+---
+
+## Part C: Google sign-in on production
+
+The app uses the Sign in with Google **popup** button: Google returns a signed ID token to the page's JavaScript, the page
+sends it to `/api/auth/google`, and the server verifies it against `GOOGLE_CLIENT_ID`. So Google only needs your site's
+**address (Authorized JavaScript origin)**. **No redirect URI and no client secret are needed**; never put a client secret anywhere in this project.
+
+### C1. Create the project and consent screen
+1. https://console.cloud.google.com > create a project (e.g. `AlgoForge`).
+2. Menu > **Google Auth Platform** > **Get started**. App name `AlgoForge`, your support email, Audience **External**, your contact email > Create.
+
+### C2. Create the Web client
+**Clients > Create client** > Application type **Web application** > name `AlgoForge web`.
+- **Authorized JavaScript origins** (scheme + host only, no path, no trailing slash):
+  - `https://algoforge-bay.vercel.app`
+  - `http://localhost:5173` (local development)
+  - `http://localhost`
+- **Authorized redirect URIs:** leave empty.
+
+Create, then copy the **Client ID** (ends with `.apps.googleusercontent.com`). Changes to origins can take a few minutes to apply.
+
+### C3. Let any Google account sign in
+**Audience** page: while the publishing status is *Testing*, only accounts you add as test users (maximum 100) can sign in.
+Click **Publish app** so the status is *In production*. Sign-in that only asks for basic identity (email, profile) is not
+supposed to need Google's verification review; the console tells you if it does.
+
+### C4. Set the Client ID in three places
+| Where | Variable | Then |
+|---|---|---|
+| Render > Environment | `GOOGLE_CLIENT_ID` | Save (restarts) |
+| Vercel > Settings > Environment Variables | `VITE_GOOGLE_CLIENT_ID` | **Redeploy** (Deployments > ... > Redeploy), because Vite bakes it in at build time |
+| Local `server/.env` and `client/.env` | both names | Restart `npm run dev` |
+
+The two values must be identical, or the server answers "Google sign-in failed".
+
+### C5. Test
+1. Open the live site > **Continue with Google** > pick an account. You land on the dashboard.
+2. Dashboard shows `Sign-in methods: google`. In Atlas the user has a `googleId`.
+3. Sign out. Create a password account with the **same email**; the account is linked (`google, password`).
+
+### Troubleshooting
+| Symptom | Cause |
+|---|---|
+| No Google button, or text "isn't configured" | `VITE_GOOGLE_CLIENT_ID` missing or Vercel was not redeployed |
+| Popup says "origin_mismatch" or "origin is not allowed" | The site's exact address is not in Authorized JavaScript origins (check `https`, no trailing slash), or wait a few minutes |
+| "Google sign-in failed" on the site | `GOOGLE_CLIENT_ID` on Render differs from the frontend's |
+| "Access blocked: app not verified" or only some accounts work | Audience is still *Testing*: publish the app or add test users |

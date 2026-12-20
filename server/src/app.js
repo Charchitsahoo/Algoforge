@@ -61,16 +61,23 @@ export function createApp() {
   app.use('/api/auth', authRouter);
 
   // TEMPORARY diagnostic, off unless DEBUG_CLIENT_IP=1. Shows what the proxy chain delivers so you
-  // can pick the right TRUST_PROXY. Reveals only the caller's own address. Turn it off afterwards.
+  // can pick the right TRUST_PROXY, and whether the Origin header survives the Vercel proxy.
+  // Lives under /api so it is reachable through Vercel too. Reveals only the caller's own request
+  // details. Turn it off afterwards.
   if (process.env.DEBUG_CLIENT_IP === '1') {
-    app.get('/debug/ip', (req, res) =>
+    const report = (req, res) =>
       res.set('Cache-Control', 'no-store').json({
         ip: req.ip,
         trustProxy: app.get('trust proxy'),
         xForwardedFor: req.get('x-forwarded-for') || null,
+        xRealIp: req.get('x-real-ip') || null,
+        xVercelForwardedFor: req.get('x-vercel-forwarded-for') || null,
+        cfConnectingIp: req.get('cf-connecting-ip') || null,
+        origin: req.get('origin') || null,
         socketAddress: req.socket.remoteAddress,
-      })
-    );
+      });
+    app.get(['/debug/ip', '/api/debug/ip'], report);
+    app.post(['/debug/ip', '/api/debug/ip'], report); // lets you check the Origin header on a POST
   }
 
   app.use(notFound);
