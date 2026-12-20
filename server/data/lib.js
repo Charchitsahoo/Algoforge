@@ -74,3 +74,32 @@ export function randomTree(r, n, lo, hi) {
   while (out.length && out[out.length - 1] === null) out.pop();
   return out;
 }
+
+/** Linked nodes {val,left,right} -> level-order array (null = missing child, trailing nulls trimmed). */
+export function treeToLevel(root) {
+  if (!root) return [];
+  const out = [];
+  const queue = [root];
+  for (let qi = 0; qi < queue.length; qi++) {
+    const node = queue[qi];
+    if (!node) { out.push(null); continue; }
+    out.push(node.val);
+    queue.push(node.left, node.right);
+  }
+  while (out.length && out[out.length - 1] === null) out.pop();
+  return out;
+}
+/** Random binary SEARCH tree from the given distinct values inserted in random order. */
+export function randomBst(r, values) {
+  let root = null;
+  const shuffled = shuffle(r, values);
+  for (const v of shuffled) {
+    const node = { val: v, left: null, right: null };
+    if (!root) { root = node; continue; }
+    let p = root;
+    for (;;) {
+      if (v < p.val) { if (!p.left) { p.left = node; break; } p = p.left; } else { if (!p.right) { p.right = node; break; } p = p.right; }
+    }
+  }
+  return root;
+}

@@ -19,6 +19,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(root, '..', 'data', 'src');
 const OUT = path.join(root, '..', 'data', 'problems.json');
 const MAX_TEST_BYTES = 200 * 1024;
+const MAX_OUTPUT_BYTES = 30000;
 
 const sourceSchema = z.object({
   slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80),
@@ -98,6 +99,9 @@ for (const src of sources) {
     tests.push({ args, expected: run(args, `hidden test ${i + 1}`) });
   }
   if (tests.length < 12) fail(slug, `only ${tests.length} hidden tests (need at least 12)`);
+  // The execution provider caps a program's output at 64 KB, so a single test's printed result must stay well below that.
+  const bigOut = tests.findIndex((t) => JSON.stringify(t.expected).length > MAX_OUTPUT_BYTES);
+  if (bigOut >= 0) fail(slug, `hidden test ${bigOut + 1} prints ${JSON.stringify(tests[bigOut].expected).length} bytes (limit ${MAX_OUTPUT_BYTES}, the provider cuts output at 64 KB)`);
   const bytes = Buffer.byteLength(JSON.stringify(tests));
   if (bytes > MAX_TEST_BYTES) fail(slug, `hidden tests are ${Math.round(bytes / 1024)} KB (limit ${MAX_TEST_BYTES / 1024} KB)`);
 

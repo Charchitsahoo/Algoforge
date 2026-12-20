@@ -20,12 +20,29 @@ const { validateValue } = await import('../src/problems/types.js');
 const { TOPICS } = await import('../src/problems/taxonomy.js');
 
 const data = JSON.parse(readFileSync(new URL('../data/problems.json', import.meta.url), 'utf8'));
+// Library size and mix are read from the data file, so adding problems never needs a test edit.
+const N = data.problems.length;
+const BY_DIFF = { easy: 0, medium: 0, hard: 0 };
+for (const p of data.problems) BY_DIFF[p.difficulty]++;
+const slugsOf = (pred) => data.problems.filter(pred).map((p) => p.slug);
+const inOrder = (slugs) => data.problems.filter((p) => slugs.includes(p.slug)).sort((a, b) => a.order - b.order).map((p) => p.slug);
 const stripId = (d) => d;
 
 let server, base, Problem, ProblemTests, Progress, tokenA, tokenB;
 const USER_A = '64b000000000000000000001';
 const USER_B = '64b000000000000000000002';
 const cookie = (t) => ({ cookie: `af_token=${t}` });
+// Reads every page of a list request (the API caps a page at 50).
+const getAll = async (p, headers = {}) => {
+  const items = [];
+  let last;
+  for (let page = 1; ; page++) {
+    last = await get(`${p}${p.includes('?') ? '&' : '?'}limit=50&page=${page}`, headers);
+    items.push(...last.body.items);
+    if (page >= last.body.pages) break;
+  }
+  return { ...last, body: { ...last.body, items } };
+};
 const get = async (p, headers = {}) => { const r = await fetch(base + p, { headers }); return { status: r.status, body: await r.json(), headers: r.headers }; };
 
 before(async () => {
@@ -49,9 +66,9 @@ after(() => server.close());
 test('generated data file is current and complete', () => {
   const r = spawnSync(process.execPath, ['scripts/build-problems.js', '--check'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(data.problems.length, 20);
-  assert.equal(data.tests.length, 20);
-  assert.equal(new Set(data.problems.map((p) => p.slug)).size, 20);
+  assert.ok(N >= 20);
+  assert.equal(data.tests.length, N);
+  assert.equal(new Set(data.problems.map((p) => p.slug)).size, N);
 });
 
 test('every problem has what the spec requires', () => {
@@ -93,10 +110,10 @@ test('comparison modes', () => {
 test('seed is idempotent: second run writes nothing, no duplicates', async () => {
   const before = Problem.writes + ProblemTests.writes;
   const again = await seedProblems({ Problem, ProblemTests }, data);
-  assert.deepEqual(again.problems, { inserted: 0, updated: 0, unchanged: 20, stale: 0 });
-  assert.deepEqual(again.tests, { inserted: 0, updated: 0, unchanged: 20, stale: 0 });
+  assert.deepEqual(again.problems, { inserted: 0, updated: 0, unchanged: N, stale: 0 });
+  assert.deepEqual(again.tests, { inserted: 0, updated: 0, unchanged: N, stale: 0 });
   assert.equal(Problem.writes + ProblemTests.writes, before);
-  assert.equal(Problem.rows.length, 20);
+  assert.equal(Problem.rows.length, N);
 });
 
 test('seed updates only the changed problem', async () => {
@@ -104,8 +121,8 @@ test('seed updates only the changed problem', async () => {
   changed.problems[3].title = 'Changed Title';
   changed.problems[3].contentHash = 'new-hash';
   const res = await seedProblems({ Problem, ProblemTests }, changed);
-  assert.deepEqual(res.problems, { inserted: 0, updated: 1, unchanged: 19, stale: 0 });
-  assert.equal(Problem.rows.length, 20);
+  assert.deepEqual(res.problems, { inserted: 0, updated: 1, unchanged: N - 1, stale: 0 });
+  assert.equal(Problem.rows.length, N);
   await seedProblems({ Problem, ProblemTests }, data); // restore
   assert.ok(Problem.rows.every((r) => r.title !== 'Changed Title'));
 });
@@ -113,7 +130,7 @@ test('seed updates only the changed problem', async () => {
 test('dry run writes nothing', async () => {
   const empty = { Problem: fakeModel(), ProblemTests: fakeModel() };
   const res = await seedProblems(empty, data, { dryRun: true });
-  assert.equal(res.problems.inserted, 20);
+  assert.equal(res.problems.inserted, N);
   assert.equal(empty.Problem.rows.length, 0);
 });
 
@@ -121,33 +138,35 @@ test('list: public, paged, light fields only', async () => {
   const { status, body, headers } = await get('/api/problems?limit=5');
   assert.equal(status, 200);
   assert.equal(body.items.length, 5);
-  assert.equal(body.total, 20); assert.equal(body.pages, 4); assert.equal(body.page, 1);
+  assert.equal(body.total, N); assert.equal(body.pages, Math.ceil(N / 5)); assert.equal(body.page, 1);
   assert.deepEqual(Object.keys(body.items[0]).sort(), ['difficulty', 'order', 'slug', 'tags', 'title', 'topic']);
   assert.match(headers.get('cache-control'), /public/);
   const p2 = await get('/api/problems?limit=5&page=2');
   assert.notEqual(p2.body.items[0].slug, body.items[0].slug);
-  const last = await get('/api/problems?limit=5&page=4');
-  assert.equal(last.body.items.length, 5);
-  assert.equal((await get('/api/problems?limit=5&page=5')).body.items.length, 0);
+  const lastPage = Math.ceil(N / 5);
+  const last = await get(`/api/problems?limit=5&page=${lastPage}`);
+  assert.equal(last.body.items.length, N - 5 * (lastPage - 1));
+  assert.equal((await get(`/api/problems?limit=5&page=${lastPage + 1}`)).body.items.length, 0);
 });
 
 test('list: filters, search and sorting', async () => {
   const t = await get('/api/problems?topic=linked-lists');
-  assert.deepEqual(t.body.items.map((p) => p.topic), ['linked-lists', 'linked-lists']);
+  assert.equal(t.body.total, data.problems.filter((p) => p.topic === 'linked-lists').length);
+  assert.ok(t.body.items.every((p) => p.topic === 'linked-lists'));
   const d = await get('/api/problems?difficulty=hard');
-  assert.equal(d.body.total, 1); assert.equal(d.body.items[0].slug, 'trapped-rain-water');
+  assert.equal(d.body.total, BY_DIFF.hard); assert.ok(d.body.items.every((p) => p.difficulty === 'hard'));
   const q = await get('/api/problems?q=SUBSET');
-  assert.deepEqual(q.body.items.map((p) => p.slug), ['all-subsets']);
+  assert.deepEqual(q.body.items.map((p) => p.slug), slugsOf((p) => p.title.toLowerCase().includes('subset')));
   assert.equal((await get('/api/problems?q=.*')).body.total, 0); // regex characters are escaped
-  const byTitle = await get('/api/problems?sort=title&limit=50');
+  const byTitle = await getAll('/api/problems?sort=title');
   const titles = byTitle.body.items.map((p) => p.title.toLowerCase());
   assert.deepEqual(titles, [...titles].sort());
-  const byDiff = await get('/api/problems?sort=difficulty&dir=desc&limit=50');
+  const byDiff = await getAll('/api/problems?sort=difficulty&dir=desc');
   assert.equal(byDiff.body.items[0].difficulty, 'hard');
   assert.equal(byDiff.body.items.at(-1).difficulty, 'easy');
   const combo = await get('/api/problems?topic=arrays-hashing&difficulty=medium');
-  assert.deepEqual(combo.body.items.map((p) => p.slug), ['longest-consecutive-run']);
-  assert.equal((await get('/api/problems?topic=&difficulty=&q=&page=')).body.total, 20); // blanks ignored
+  assert.deepEqual(combo.body.items.map((p) => p.slug).sort(), slugsOf((p) => p.topic === 'arrays-hashing' && p.difficulty === 'medium').sort());
+  assert.equal((await get('/api/problems?topic=&difficulty=&q=&page=')).body.total, N); // blanks ignored
 });
 
 test('list: bad query values are rejected', async () => {
@@ -172,10 +191,10 @@ test('detail: full public content, no hidden tests or internals', async () => {
 
 test('meta: counts per topic and difficulty', async () => {
   const { body } = await get('/api/problems/meta');
-  assert.equal(body.total, 20);
-  assert.deepEqual(body.difficulty, { easy: 9, medium: 10, hard: 1 });
+  assert.equal(body.total, N);
+  assert.deepEqual(body.difficulty, BY_DIFF);
   assert.equal(body.topics.length, TOPICS.length);
-  assert.equal(body.topics.find((t) => t.key === 'strings').total, 2);
+  assert.equal(body.topics.find((t) => t.key === 'strings').total, data.problems.filter((p) => p.topic === 'strings').length);
 });
 
 test('progress endpoints need sign-in; status filter needs sign-in', async () => {
@@ -202,20 +221,20 @@ test('signed-in flow: record submissions, flags, filters, summary', async () => 
   await rec('runtime_error', 'python', other); // attempted only
   assert.equal(Progress.rows.filter((r) => r.userId === USER_A).length, 2); // one document per problem
 
-  const list = await get('/api/problems?limit=50', cookie(tokenA));
+  const list = await getAll('/api/problems', cookie(tokenA));
   const st = Object.fromEntries(list.body.items.map((p) => [p.slug, p.status]));
   assert.equal(st['pair-with-target-sum'], 'solved'); assert.equal(st['longest-unique-substring'], 'attempted'); assert.equal(st['all-subsets'], 'unsolved');
   assert.match(list.headers.get('cache-control'), /no-store/);
 
   assert.deepEqual((await get('/api/problems?status=solved', cookie(tokenA))).body.items.map((p) => p.slug), ['pair-with-target-sum']);
   assert.deepEqual((await get('/api/problems?status=attempted', cookie(tokenA))).body.items.map((p) => p.slug), ['longest-unique-substring']);
-  const unsolved = await get('/api/problems?status=unsolved&limit=50', cookie(tokenA));
-  assert.equal(unsolved.body.total, 19);
+  const unsolved = await get('/api/problems?status=unsolved', cookie(tokenA));
+  assert.equal(unsolved.body.total, N - 1);
 
   const sum = (await get('/api/progress/summary', cookie(tokenA))).body;
   assert.deepEqual(sum.solved, { total: 1, easy: 1, medium: 0, hard: 0 });
-  assert.deepEqual(sum.totals, { total: 20, easy: 9, medium: 10, hard: 1 });
-  assert.equal(sum.completionPercent, 5);
+  assert.deepEqual(sum.totals, { total: N, ...BY_DIFF });
+  assert.ok(Math.abs(sum.completionPercent - 100 / N) < 0.1, String(sum.completionPercent));
   assert.equal(sum.byTopic.find((t) => t.key === 'arrays-hashing').solved, 1);
   assert.equal(sum.byTopic.length, 13);
 
