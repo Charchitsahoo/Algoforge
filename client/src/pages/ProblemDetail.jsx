@@ -5,7 +5,7 @@ import DifficultyBadge from '../components/DifficultyBadge.jsx';
 import RichText from '../components/RichText.jsx';
 import ResultPanel, { verdictLabel } from '../components/ResultPanel.jsx';
 import AiTutor from '../components/AiTutor.jsx';
-import { LANGUAGES, getHistory, getMeta, getProblem, getProgress, runCode, runCustom, submitCode } from '../lib/problemsApi.js';
+import { LANGUAGES, getHistory, getMeta, getProblem, getProgress, peekProblem, runCode, runCustom, submitCode } from '../lib/problemsApi.js';
 
 // Monaco and its wrapper load only when a problem page opens.
 const CodeEditor = lazy(() => import('../components/CodeEditor.jsx'));
@@ -45,19 +45,26 @@ export default function ProblemDetail() {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    setLoad({ loading: true, error: '', problem: null });
+    // A problem opened a moment ago (or hovered in the list) shows at once; the fresh copy replaces it only if it differs.
+    const cached = peekProblem(slug);
+    setLoad(cached ? { loading: false, error: '', problem: cached.data.problem } : { loading: true, error: '', problem: null });
+    if (cached) {
+      setCustomText(JSON.stringify(cached.data.problem.examples?.[0]?.args ?? []));
+      document.title = `${cached.data.problem.title} · AlgoForge`;
+    }
     setNotice(null);
     setResult(null);
     setFailure(null);
     runToken.current += 1;
     getProblem(slug, ctrl.signal)
       .then(({ problem }) => {
+        if (cached && JSON.stringify(cached.data.problem) === JSON.stringify(problem)) return; // same content: don't disturb the editor
         setLoad({ loading: false, error: '', problem });
         setCustomText(JSON.stringify(problem.examples?.[0]?.args ?? []));
         document.title = `${problem.title} · AlgoForge`;
       })
       .catch((err) => {
-        if (err?.name !== 'AbortError') setLoad({ loading: false, error: err.message || 'Could not load this problem.', problem: null });
+        if (err?.name !== 'AbortError' && !cached) setLoad({ loading: false, error: err.message || 'Could not load this problem.', problem: null });
       });
     return () => ctrl.abort();
   }, [slug]);

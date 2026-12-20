@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
-import { DIFFICULTIES, getMeta, listProblems } from '../lib/problemsApi.js';
+import { DIFFICULTIES, getMeta, listProblems, peekList, preloadEditor, preloadProblem } from '../lib/problemsApi.js';
 
 const PAGE_SIZE = 20;
 const SORTS = [
@@ -63,20 +63,34 @@ export default function Problems() {
   useEffect(() => {
     if (authLoading) return undefined; // wait, so the first request already knows who is asking
     const ctrl = new AbortController();
-    setState((s) => ({ ...s, loading: true, error: '' }));
+    const params = { topic, difficulty, q, status, sort, dir, page, limit: PAGE_SIZE };
+    // Seen this list recently? Show it at once and refresh quietly behind it.
+    const cached = peekList(params, userId);
+    if (cached) setState({ loading: false, error: '', data: cached.data });
+    else setState((s) => ({ ...s, loading: true, error: '' }));
     setSlow(false);
     const slowTimer = setTimeout(() => setSlow(true), 5000);
-    listProblems({ topic, difficulty, q, status, sort, dir, page, limit: PAGE_SIZE }, ctrl.signal)
+    listProblems(params, ctrl.signal, userId)
       .then((data) => setState({ loading: false, error: '', data }))
       .catch((err) => {
         if (err?.name === 'AbortError') return;
-        setState((s) => ({ loading: false, error: err.message || 'Could not load problems.', data: s.data }));
+        setState((s) => ({ loading: false, error: cached ? '' : err.message || 'Could not load problems.', data: s.data }));
       })
       .finally(() => clearTimeout(slowTimer));
     return () => { ctrl.abort(); clearTimeout(slowTimer); };
   }, [authLoading, userId, topic, difficulty, q, status, sort, dir, page, attempt]);
 
   useEffect(() => { document.title = 'Problems · AlgoForge'; }, []);
+
+  // Once the list is on screen, fetch the code editor in the background while the browser is idle.
+  const hasData = !!state.data;
+  useEffect(() => {
+    if (!hasData) return undefined;
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+    const cancel = window.cancelIdleCallback || clearTimeout;
+    const id = idle(() => preloadEditor());
+    return () => cancel(id);
+  }, [hasData]);
 
   const { data, loading, error } = state;
   const items = data?.items || [];
@@ -197,7 +211,7 @@ export default function Problems() {
                           <span className="sr-only">{STATUS_LABEL[p.status]}</span>
                         </td>
                       )}
-                      <td><Link to={`/problems/${p.slug}`}>{p.title}</Link></td>
+                      <td><Link to={`/problems/${p.slug}`} onMouseEnter={() => preloadProblem(p.slug)} onFocus={() => preloadProblem(p.slug)} onTouchStart={() => preloadProblem(p.slug)}>{p.title}</Link></td>
                       <td className="col-topic muted">{topicNames[p.topic] || p.topic}</td>
                       <td className="col-diff"><DifficultyBadge level={p.difficulty} /></td>
                     </tr>

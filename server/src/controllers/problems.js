@@ -51,8 +51,11 @@ export function createProblemsHandlers({ Problem, Progress, catalog }) {
       out = out.map((p) => ({ ...p, status: statusOf(bySlug.get(p.slug)) }));
       res.set('Cache-Control', 'private, no-store');
     } else {
-      res.set('Cache-Control', 'public, max-age=60');
+      // Browsers may reuse it for a minute. It is not given to Vercel's edge cache (no s-maxage), because the
+      // same URL answers differently for a signed-in person (it carries their solved/attempted marks).
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600');
     }
+    res.vary('Cookie');
     res.json({ items: out, page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) });
   }
 
@@ -61,12 +64,13 @@ export function createProblemsHandlers({ Problem, Progress, catalog }) {
     const problem = isSlug(slug) ? await Problem.findOne({ slug }).select(DETAIL_EXCLUDE).lean() : null;
     if (!problem) throw new ApiError(404, 'Problem not found');
     const { _id, ...rest } = problem;
-    res.set('Cache-Control', 'public, max-age=300');
+    // Same for everyone, so the edge may keep it: it can then be served while the API is waking up.
+    res.set('Cache-Control', 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600');
     res.json({ problem: rest });
   }
 
   async function meta(_req, res) {
-    res.set('Cache-Control', 'public, max-age=300');
+    res.set('Cache-Control', 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600');
     res.json(await catalog.getMeta());
   }
 

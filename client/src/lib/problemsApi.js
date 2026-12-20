@@ -1,6 +1,7 @@
 // Thin wrappers around the problem and progress endpoints. All requests go through api(), so they get
 // the same cookie handling and the wake-up retries for Render's free plan.
 import { api } from './api.js';
+import { createSwrCache } from './cache.js';
 
 export const DIFFICULTIES = ['easy', 'medium', 'hard'];
 export const LANGUAGES = [
@@ -9,14 +10,41 @@ export const LANGUAGES = [
   { key: 'javascript', label: 'JavaScript' },
 ];
 
-export function listProblems(params, signal) {
+// Recent answers are kept for a minute (lists) or five (problems) so going back to a page shows it at once while a
+// fresh copy loads. `who` keeps one person's marks (solved, attempted) from ever being shown to another.
+const listCache = createSwrCache({ ttlMs: 60000, max: 60 });
+const problemCache = createSwrCache({ ttlMs: 300000, max: 40 });
+const listKey = (params, who) => JSON.stringify([who, Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '').sort(([a], [b]) => (a < b ? -1 : 1))]);
+
+export const peekList = (params, who = 'out') => listCache.get(listKey(params, who));
+export const peekProblem = (slug) => problemCache.get(slug);
+
+export async function listProblems(params, signal, who = 'out') {
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
   const s = qs.toString();
-  return api(`/problems${s ? `?${s}` : ''}`, { signal });
+  const data = await api(`/problems${s ? `?${s}` : ''}`, { signal });
+  listCache.set(listKey(params, who), data);
+  return data;
 }
 
-export const getProblem = (slug, signal) => api(`/problems/${encodeURIComponent(slug)}`, { signal });
+export async function getProblem(slug, signal) {
+  const data = await api(`/problems/${encodeURIComponent(slug)}`, { signal });
+  problemCache.set(slug, data);
+  return data;
+}
+
+// Warms the cache and the code editor when someone is about to open a problem. Failures are ignored on purpose.
+let editorWarmed = false;
+export function preloadEditor() {
+  if (editorWarmed) return;
+  editorWarmed = true;
+  import('../components/CodeEditor.jsx').then((m) => m.preloadEditor?.()).catch(() => { editorWarmed = false; });
+}
+export function preloadProblem(slug) {
+  if (!peekProblem(slug)?.fresh) getProblem(slug).catch(() => {});
+  preloadEditor();
+}
 export const getProgress = (slug, signal) => api(`/progress/${encodeURIComponent(slug)}`, { signal });
 export const getSummary = (signal) => api('/progress/summary', { signal });
 

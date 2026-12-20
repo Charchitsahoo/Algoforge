@@ -37,7 +37,7 @@ The API never runs user code itself. Submitted code is wrapped in a small driver
 | 4 | Algorithm visualizer | Done |
 | 5 | AI hints (Gemini) | Done |
 | 6 | Dashboard and progress tracking | Done |
-| 7 | Deployment and performance tuning | Next |
+| 7 | Deployment and performance tuning | Done |
 
 ## Run it locally
 
@@ -90,6 +90,15 @@ npm run seed              # pushes it to MongoDB
 
 The full design is in [docs/problem-library-spec.md](docs/problem-library-spec.md).
 
+## Checking a live deployment
+
+```bash
+cd server
+node scripts/check-deploy.js https://your-site.vercel.app
+```
+
+It sends ordinary requests and reports pass or fail for each check: the API and database are up, all 220 problems are loaded, hidden tests aren't in any response, sign-in-only routes refuse signed-out requests, and response times for the first (possibly cold) and second call. It creates nothing and needs no account.
+
 ## Limits
 
 | What | Default |
@@ -105,6 +114,8 @@ All of these can be changed with environment variables. They're listed in `serve
 
 The app runs on Vercel (client), Render (API) and MongoDB Atlas. [DEPLOYMENT.md](DEPLOYMENT.md) has the full setup, the environment variables and a checklist for testing the live site.
 
+Render's free plan sleeps after about 15 idle minutes, which makes the first request slow. `deploy/warm.yml` pings the API every 10 minutes to keep it awake; move it to `.github/workflows/` to turn it on.
+
 Atlas pauses free clusters that have no connections for 30 days. `.github/workflows/keepalive.yml` connects every few days to prevent that. It needs a `MONGODB_URI` secret in the repo's Actions settings. GitHub turns off scheduled workflows after 60 days without a commit, so if the repo goes quiet, re-enable it from the Actions tab.
 
 ## Project layout
@@ -118,7 +129,7 @@ server/
   src/ai                     prompt building, Gemini provider
   src/models                 Mongoose schemas
   data/src                   problem sources; data/problems.json is generated
-  scripts                    build-problems, seed, smoke tests, keepalive
+  scripts                    build-problems, seed, check-deploy, smoke tests, keepalive
   tests                      node:test suites
 client/
   src/pages                  Home, Login, Register, Problems, ProblemDetail, Visualize, Dashboard

@@ -405,3 +405,50 @@ Created automatically on first use:
 ## Part H: Dashboard
 
 The dashboard needs no setup. It reads the `progress` and `submissions` collections through `GET /api/progress/stats`. Streaks and the calendar only cover the last 90 days, because submission history expires after that.
+
+---
+
+## Part I: Speed and checking the live site
+
+### I1. Why the first load can take several seconds
+
+Render's free plan stops the service after about 15 minutes without traffic. The next request has to wait while it starts again, usually 20 to 50 seconds for the very first call and a few seconds for the pages that follow. Once it's awake, the problem list should answer in well under a second.
+
+Three things reduce this:
+
+1. **GitHub Actions ping.** `warm.yml` calls `/api/health/live` every 10 minutes. The file is kept in `deploy/`, so move it into place once (tools can't write into `.github/` for you): `Move-Item deploy\warm.yml .github\workflows\warm.yml`, then commit and push. After that it needs no setup. GitHub runs scheduled jobs on a best-effort basis, so a run can be a few minutes late and the service may still sleep now and then. To point it at a different URL, add a repository variable named `API_LIVE_URL`.
+2. **An uptime monitor (optional, more reliable).** Create a free monitor at UptimeRobot or a similar service, type HTTPS, URL `https://algoforge-api-fm1c.onrender.com/api/health/live`, interval 5 minutes. A free instance that is awake all month uses about 744 of Render's 750 free hours, which is fine for one service.
+3. **Edge caching.** The topic list and each problem's page data carry `s-maxage`, so Vercel can serve them without waking Render. The problem list is not cached at the edge, because for signed-in people it includes their solved and attempted marks.
+
+In the browser, lists and problem pages you've seen recently show immediately and refresh in the background, and the code editor starts downloading when you hover a problem or when the list has finished loading.
+
+### I2. Check the live site
+
+From your machine:
+
+```powershell
+cd C:\Users\charc\OneDrive\Desktop\ALGOFORGE\server
+node scripts/check-deploy.js https://algoforge-bay.vercel.app
+```
+
+Every line should say PASS. The first check also shows how long the first call took, which tells you whether Render was asleep. Common failures:
+
+| Failing check | What it usually means |
+|---|---|
+| Problem library is loaded (total not 220) | The database wasn't re-seeded after the last problems update. Run `npm run seed` from `server` with `MONGODB_URI` pointing at Atlas |
+| Database connected | `MONGODB_URI` is wrong on Render, or Atlas Network Access doesn't allow Render |
+| Meta can be cached at the edge | The new code isn't deployed yet |
+| ... needs sign-in (status not 401) | The route isn't behind `requireAuth`, or the request isn't reaching the API |
+| API answers (status 0) | Render is still starting. Wait a minute and run it again |
+
+The script never calls the debug route and never signs in.
+
+### I3. Keys to confirm on Render
+
+| Variable | Feature | If missing |
+|---|---|---|
+| `ONLINECOMPILER_API_KEY` | Run and Submit | 503 `exec_not_configured` |
+| `GEMINI_API_KEY` | AI tutor | 503 `ai_not_configured` |
+| `GOOGLE_CLIENT_ID` | Google sign-in | The Google button doesn't work |
+
+On Vercel, `VITE_CLIENT_SECRET` should not exist. Only the Google client ID (`VITE_GOOGLE_CLIENT_ID`) belongs in the frontend.

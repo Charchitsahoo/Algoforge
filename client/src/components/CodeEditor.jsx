@@ -10,6 +10,9 @@ const LOAD_TIMEOUT_MS = 12000;
 // browser is the version npm audit checks, not whatever the loader's default happens to be.
 loader.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs' } });
 
+// Starts downloading Monaco without rendering it, so the first problem page opens with the editor ready.
+export const preloadEditor = () => loader.init().catch(() => {});
+
 export default function CodeEditor({ path, language, value, onChange }) {
   const editorRef = useRef(null);
   const [ready, setReady] = useState(false);

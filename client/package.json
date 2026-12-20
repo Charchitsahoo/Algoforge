@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/api.test.mjs tests/viz.test.mjs tests/dashboard.test.mjs tests/ai.test.mjs"
+    "test": "node --test tests/api.test.mjs tests/viz.test.mjs tests/dashboard.test.mjs tests/ai.test.mjs tests/cache.test.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
