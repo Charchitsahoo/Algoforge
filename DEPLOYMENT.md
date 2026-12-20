@@ -141,3 +141,32 @@ npm test          # api client tests
 npm run build     # production build into dist/
 npm run preview   # serves the build on :4173, proxying /api to localhost:5000
 ```
+
+### B5. Test the frontend against the live backend (before Vercel exists)
+This proves the React app, the Render API and Atlas work together, using your own computer as the "frontend host".
+
+1. **Render > algoforge-api > Environment:** set `CLIENT_URL` to
+   `https://algoforge-placeholder.vercel.app,http://localhost:5173`
+   (comma-separated, no spaces needed). Save and wait for the restart. This is **temporary**: remove the
+   `localhost` part once the Vercel site is live (Phase 8). The server logs a warning while it is there.
+2. **Create `client/.env.local`** (git-ignored) with one line, using your real Render address:
+   ```
+   DEV_API_TARGET=https://algoforge-api-fm1c.onrender.com
+   ```
+3. Run the app:
+   ```powershell
+   cd client
+   npm ci
+   npm run dev
+   ```
+   Open http://localhost:5173 (use Chrome, Edge or Firefox: Safari rejects `Secure` cookies on plain http).
+4. Checklist:
+   - Home page "System status": API `ok`, database `connected`.
+   - Create an account, and you land on the dashboard.
+   - Refresh the dashboard: you stay signed in.
+   - Sign out, then sign in again.
+   - Wrong password shows "Incorrect email or password".
+   - DevTools > Application > Cookies shows `af_token` with HttpOnly checked.
+   - Atlas > Browse Collections > `algoforge.users`: your user exists and `passwordHash` starts with `$2`, so no plain-text password is stored.
+   - The first request after Render has been idle can take up to a minute. That is the free plan waking up.
+5. To go back to a local API, delete the `DEV_API_TARGET` line.
