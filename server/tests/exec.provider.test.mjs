@@ -41,6 +41,17 @@ test('reply is normalised to one shape', async () => {
   assert.deepEqual(await provider.execute(args), { stdout: 'out', stderr: 'err', exitCode: 3, signal: 9, truncated: true, timeSec: 1.5, memoryKb: 2048, status: 'finished' });
 });
 
+test('the documented reply shape works: time, total and memory arrive as decimal strings', async () => {
+  const { provider } = make(() => reply(200, { output: 'o', error: '', status: 'success', exit_code: 0, signal: null, truncated: false, time: '0.012', total: '0.150', memory: '5120' }));
+  const r = await provider.execute(args);
+  assert.deepEqual([r.timeSec, r.memoryKb, r.exitCode, r.signal, r.status], [0.012, 5120, 0, null, 'success']);
+});
+
+test('exit code -1 means the provider failed, so it is reported as unavailable, not as a bad program', async () => {
+  const { provider } = make(() => reply(200, { output: '', error: 'sandbox error', status: 'error', exit_code: -1, signal: null, truncated: false, time: '0', memory: '0' }));
+  await assert.rejects(() => provider.execute(args), (e) => e.kind === 'unavailable');
+});
+
 test('a sparse or odd reply does not crash the adapter', async () => {
   const { provider } = make(() => reply(200, { output: null, time: 'fast', exit_code: '0' }));
   const r = await provider.execute(args);
@@ -49,11 +60,11 @@ test('a sparse or odd reply does not crash the adapter', async () => {
 
 test('errors map to kinds, with Retry-After', async () => {
   const kinds = {};
-  for (const [status, body, headers] of [[401, { error: 'Invalid or inactive API key' }], [403, { error: 'wrong key type' }], [429, { error: 'slow down' }, { 'retry-after': '7' }], [429, { error: 'monthly allowance used' }], [503, { error: 'Execution queue unavailable' }, { 'retry-after': '3' }], [400, { error: 'bad time_limit' }], [500, {}]]) {
+  for (const [status, body, headers] of [[401, { error: 'Invalid or inactive API key' }], [404, { error: 'Invalid or inactive API key' }], [403, { error: 'wrong key type' }], [429, { error: 'slow down' }, { 'retry-after': '7' }], [429, { error: 'monthly allowance used' }], [503, { error: 'Execution queue unavailable' }, { 'retry-after': '3' }], [400, { error: 'bad time_limit' }], [500, {}]]) {
     const { provider } = make(() => reply(status, body, headers));
     try { await provider.execute(args); } catch (e) { kinds[`${status}${headers?.['retry-after'] ? 'r' : ''}`] = [e.kind, e.retryAfterSec]; }
   }
-  assert.deepEqual(kinds, { 401: ['auth', null], 403: ['auth', null], '429r': ['rate_limited', 7], 429: ['rate_limited', null], '503r': ['unavailable', 3], 400: ['bad_request', null], 500: ['unavailable', null] });
+  assert.deepEqual(kinds, { 401: ['auth', null], 404: ['auth', null], 403: ['auth', null], '429r': ['rate_limited', 7], 429: ['rate_limited', null], '503r': ['unavailable', 3], 400: ['bad_request', null], 500: ['unavailable', null] });
 });
 
 test('network failure and timeout are reported without leaking the key', async () => {
