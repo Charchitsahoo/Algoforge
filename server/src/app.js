@@ -6,6 +6,8 @@ import mongoose from 'mongoose';
 import cookieParser from 'cookie-parser';
 import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
+import problemsRouter from './routes/problems.js';
+import progressRouter from './routes/progress.js';
 import { notFound, errorHandler } from './middleware/error.js';
 import { getAllowedOrigins, originGuard } from './middleware/origin.js';
 
@@ -59,6 +61,14 @@ export function createApp() {
     next();
   });
   app.use('/api/auth', authRouter);
+
+  // Problem library (public reads) and progress (sign-in required, enforced in the router)
+  app.use('/api/problems', problemsRouter);
+  app.use('/api/progress', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  app.use('/api/progress', progressRouter);
 
   // TEMPORARY diagnostic, off unless DEBUG_CLIENT_IP=1. Shows what the proxy chain delivers so you
   // can pick the right TRUST_PROXY, and whether the Origin header survives the Vercel proxy.
