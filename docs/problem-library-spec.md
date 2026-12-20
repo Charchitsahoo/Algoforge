@@ -1,7 +1,7 @@
 # AlgoForge: DSA Problem Library and Code Runner (specification v2)
 
-Status: specification only. No application code has been written for this feature yet.
-Replaces the earlier draft. Three architecture decisions are confirmed and built in (section 1).
+Status: this was the design document for the library and code runner. It has been built. Two things changed on the way: the hosted compiler is OnlineCompiler.io instead of Judge0, and the library stopped at 220 problems instead of 300. Where the text below says otherwise, the code is right.
+Three architecture decisions are confirmed and built in (section 1).
 
 ## 0. Ground rules
 

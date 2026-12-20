@@ -351,3 +351,57 @@ If step 4 or 6 shows the wrong verdict, send me the line from the Render logs th
 | 429 `quota_user` / `quota_global` | Your daily limits. They reset at midnight UTC (5:30 am IST) |
 | 429 `exec_in_progress` | A previous run is still going. Wait for it |
 | Log `kind=rate_limited` with no Retry-After | The provider's monthly allowance is spent |
+
+---
+
+## Part G: AI hints (Gemini)
+
+The AI tutor needs one environment variable. Without it the tutor panel says it isn't switched on and everything else keeps working.
+
+### G1. Get a key and set it on Render
+
+1. Open Google AI Studio and create an API key.
+2. In the Render dashboard, open the service, go to **Environment**, and add `GEMINI_API_KEY` with the key. Save. Render restarts the service.
+
+Don't put the key in the repo, in `client/.env` or in any `VITE_` variable. Only the server uses it.
+
+| Variable | Needed | Default | Meaning |
+|---|---|---|---|
+| `GEMINI_API_KEY` | yes | none | Without it the API answers 503 `ai_not_configured` |
+| `AI_MODEL` | no | `gemini-flash-lite-latest` | Change it if your key can't use the default. AI Studio lists the available models |
+| `AI_USER_DAILY_LIMIT` | no | 20 | Requests that read the student's code, per user per UTC day |
+| `AI_GLOBAL_DAILY_LIMIT` | no | 300 | Same, for the whole site |
+| `AI_BURST_PER_MIN` | no | 4 | Requests per user per minute |
+
+Generic hints (the ones that don't include the student's code) are stored in MongoDB after the first request and reused, so they don't use up the daily limits.
+
+On Gemini's free tier, Google may use prompts to improve its products. That includes a student's code when they choose "tailor the hint to my code". If that matters to you, link a billing account to the project.
+
+### G2. New collections
+
+Created automatically on first use:
+
+- `ai_usage`: daily counters per user and for the whole site, removed by a TTL index.
+- `ai_hint_cache`: the shared generic hints, removed after 30 days.
+
+### G3. Live checks
+
+1. Signed out: open a problem, expand **AI tutor**. It should ask you to sign in.
+2. Signed in: press **Nudge**. A short hint should appear. Pressing it again for the same problem should return instantly (cached).
+3. Tick "Tailor the hint to my current code" and press **Stronger hint**. The counter under the panel should drop by one.
+4. Submit a wrong solution, then press **Why is my code failing?**.
+
+### G4. When something goes wrong
+
+| Symptom | Likely cause |
+|---|---|
+| "The AI tutor is not switched on" | `GEMINI_API_KEY` missing or blank on Render |
+| "temporarily unavailable" every time | Wrong key, or a model name your key can't use. Check `AI_MODEL`, then the Render logs for a line starting with `[ai] provider failure` (it shows the failure kind, never the key) |
+| "busy right now" | Gemini is rate limiting you. Free-tier limits are low; wait a minute |
+| "used today's AI hints" | The per-user daily limit. It resets at midnight UTC |
+
+---
+
+## Part H: Dashboard
+
+The dashboard needs no setup. It reads the `progress` and `submissions` collections through `GET /api/progress/stats`. Streaks and the calendar only cover the last 90 days, because submission history expires after that.

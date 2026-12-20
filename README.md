@@ -1,94 +1,129 @@
-# AlgoForge — AI-Powered DSA Preparation Platform
+# AlgoForge
 
-React · Node.js · Express · MongoDB · Generative AI · REST APIs
+A site for practising data structures and algorithms. You pick a problem, write a solution in C++, Python or JavaScript, run it against the examples, and submit it to be checked against hidden tests. There's also a step-by-step visualizer for common algorithms, a dashboard that tracks your progress, and an AI tutor that gives hints without handing over the answer.
 
-## Roadmap (built one phase at a time)
+Stack: React 19 and Vite on the client, Node 22 and Express 5 on the server, MongoDB (Mongoose) for data. Code runs on OnlineCompiler.io, and hints come from Google Gemini.
 
-| Phase | Scope | Status |
+Live: https://algoforge-bay.vercel.app
+
+## What's in it
+
+- **220 problems** across 13 topics (63 easy, 113 medium, 44 hard). Each has a description, constraints, examples, hints, and an approach with complexity notes. Browsing and reading are open to everyone.
+- **Code editor** (Monaco) with starter code for C++, Python and JavaScript. Drafts are saved in the browser.
+- **Run and Submit.** Run checks your code against the examples, or against an input you type yourself. Submit checks it against the hidden tests and gives a verdict: accepted, wrong answer, time limit, runtime error or compile error. Hidden tests never leave the server.
+- **Visualizer** with 14 algorithms: five sorts, linear and binary search, BFS, DFS, BST insertion and four tree traversals. You can step through, pause, change the speed and enter your own input.
+- **Dashboard** with solved counts by difficulty and topic, your current and longest streak, a 12-week practice calendar, recent submissions, topics you struggle with, and a suggested next problem.
+- **AI tutor** on every problem page. Three hint levels, plus "why is my code failing?". It's told never to write a full solution, and the server removes any long code block from its replies.
+- **Accounts** with email and password, or Google sign-in.
+
+## How it's put together
+
+```
+Browser  ->  Vercel (React app, proxies /api/*)  ->  Render (Express API)  ->  MongoDB Atlas
+                                                           |
+                                                           +-> OnlineCompiler.io  (runs submitted code)
+                                                           +-> Google Gemini      (hints)
+```
+
+The API never runs user code itself. Submitted code is wrapped in a small driver, sent to the compiler service, and the output is compared with the expected answers on the server. Because Vercel proxies `/api/*`, the login cookie belongs to the same site as the page.
+
+## Roadmap
+
+| Phase | What | Status |
 |---|---|---|
-| 1 | Foundation: Express API, MongoDB connection pool, health/keep-alive, React (Vite) shell | ✅ Done |
-| 2 | Authentication: email/password + Sign in with Google, JWT in httpOnly cookie, protected routes | ✅ Done |
-| 3 | Practice problems: categorized problem bank, filters, pagination, problem page | ⏳ Next |
-| 4 | Visualizations & dry runs: step-by-step animations (sorting, searching, graphs, trees), run in the browser | |
-| 5 | AI hints & explanations: streamed responses, tiered hints, cached in MongoDB | |
-| 6 | Dashboard & progress tracking: solved counts, topic mastery, streaks | |
-| 7 | Deployment & performance: Mumbai-region hosting, indexes, caching, monitoring | |
+| 1 | Foundation: API, database connection, health checks, React shell | Done |
+| 2 | Accounts: email/password and Google, JWT in an httpOnly cookie | Done |
+| 3 | Problem library, editor, Run and Submit, submission history | Done |
+| 4 | Algorithm visualizer | Done |
+| 5 | AI hints (Gemini) | Done |
+| 6 | Dashboard and progress tracking | Done |
+| 7 | Deployment and performance tuning | Next |
 
-## Low-latency choices (applied from Phase 1)
-- **Same region everywhere**: create the Atlas cluster in **AWS Mumbai (ap-south-1)** and host the API in the same region.
-- **Warm connection pool** (`minPoolSize: 2`, idle sockets never closed), wire compression, short failure timeouts.
-- **gzip** on API responses, 24h CORS preflight cache, HTTP keep-alive tuned for proxies.
-- **Vite dev proxy** keeps API calls same-origin (no preflight); code-split routes and a separate React chunk.
-- `Server-Timing` header on every response, so you can see server time in DevTools → Network.
+## Run it locally
 
-## "Database runs forever"
-MongoDB Atlas pauses Free clusters after **30 days with no connections**. `.github/workflows/keepalive.yml` connects to the database every 3 days (and optionally pings the deployed API), so it never goes idle.
+You need Node 22 and a MongoDB database (a free Atlas cluster is fine).
 
-Setup: move `deploy/keepalive.yml` to `.github/workflows/keepalive.yml`, push this repo to GitHub → **Settings → Secrets and variables → Actions** → add `MONGODB_URI` (and later `API_HEALTH_URL`, e.g. `https://your-api/api/health`). Run it once manually from the **Actions** tab to confirm.
+```bash
+# API
+cd server
+cp .env.example .env     # fill in MONGODB_URI, JWT_SECRET and, if you want them, the optional keys
+npm install
+npm run seed             # loads the 220 problems and creates the indexes
+npm run dev              # http://localhost:5000/api/health
 
-> GitHub disables scheduled workflows in repos with no commits for 60 days. Any commit re-enables them; if you go quiet for months, re-enable it from the Actions tab.
+# client, in a second terminal
+cd client
+cp .env.example .env     # VITE_GOOGLE_CLIENT_ID if you want Google sign-in
+npm install
+npm run dev              # http://localhost:5173
+```
 
-## Authentication (Phase 2)
-- **Email + password**: bcrypt-hashed (10 rounds ≈ 80 ms), validated with zod, rate-limited (20 tries / 15 min per IP).
-- **Sign in with Google**: Google Identity Services button → ID token → verified on the server with `google-auth-library`.
-- If someone signs up with email and later uses Google with the same (Google-verified) email, the accounts are linked, and vice versa.
-- Session = JWT in an **httpOnly** cookie (`af_token`, 7 days). Protected routes check only the JWT signature, with no DB lookup, so they add ~0 ms.
+Optional keys, all in `server/.env`. Without them the matching feature just reports that it isn't set up and the rest of the site works:
 
-| Endpoint | Purpose |
+| Variable | Feature |
 |---|---|
-| `POST /api/auth/register` | `{ name, email, password }` |
-| `POST /api/auth/login` | `{ email, password }` |
-| `POST /api/auth/google` | `{ credential }` (Google ID token) |
-| `POST /api/auth/logout` | clears the cookie |
-| `GET /api/auth/me` | current user (requires sign-in) |
+| `GOOGLE_CLIENT_ID` | Sign in with Google |
+| `ONLINECOMPILER_API_KEY` | Run and Submit |
+| `GEMINI_API_KEY` | AI tutor |
 
-### Set up Google sign-in (one time)
-1. Go to **console.cloud.google.com** → create a project → **APIs & Services → OAuth consent screen** → External → fill the app name and your email.
-2. **Credentials → Create credentials → OAuth client ID** → type **Web application**.
-3. Under **Authorized JavaScript origins** add `http://localhost:5173` and `http://localhost` (add your production URL later). No redirect URI is needed.
-4. Copy the Client ID into **both** `server/.env` (`GOOGLE_CLIENT_ID`) and `client/.env` (`VITE_GOOGLE_CLIENT_ID`).
+Never commit `.env`. On Render and Vercel, set these in the dashboard instead.
+
+## Tests
+
+```bash
+cd server && npm test     # API, problem data, drivers, quotas, AI and stats
+cd client && npm test     # API client, visualizer engine, dashboard helpers
+```
+
+The server tests that compile C++ need a g++ with C++20 support, and the Python ones need Python 3. Some of those tests are sensitive to the local toolchain, and they can fail on a machine with an old compiler even when the code is fine.
+
+## Working on the problem library
+
+Problems are written as small JS files in `server/data/src/`. Each one holds the statement, a reference solution, a brute-force solution and a hidden-test generator. The build script runs both solutions on every generated test and refuses to continue if they disagree.
+
+```bash
+cd server
+npm run build:problems    # regenerates data/problems.json
+npm run check:problems    # fails if problems.json is out of date
+npm run seed              # pushes it to MongoDB
+```
+
+The full design is in [docs/problem-library-spec.md](docs/problem-library-spec.md).
+
+## Limits
+
+| What | Default |
+|---|---|
+| Runs and submits | 100 per user per day, 3000 per day for the whole site |
+| AI requests that read your code | 20 per user per day, 300 per day for the whole site |
+| Generic AI hints | Cached after the first request, so they cost nothing and don't count |
+| Submission history | Verdicts only (never code), newest 20 per problem, kept 90 days |
+
+All of these can be changed with environment variables. They're listed in `server/.env.example`.
 
 ## Deployment
-Live setup: React on Vercel, Express API on Render, MongoDB Atlas. Vercel proxies `/api/*` to Render so the login cookie is first-party.
-Step-by-step guide, environment variables, Google OAuth setup, test checklist and troubleshooting are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
-## Run locally
-1. Create a free cluster at mongodb.com/atlas (region: AWS Mumbai). Add a database user and allow your IP under Network Access.
-2. API:
-   ```bash
-   cd server
-   cp .env.example .env      # set MONGODB_URI, JWT_SECRET, GOOGLE_CLIENT_ID
-   npm install
-   npm run dev               # http://localhost:5000/api/health
-   ```
-3. Client (new terminal):
-   ```bash
-   cd client
-   cp .env.example .env      # set VITE_GOOGLE_CLIENT_ID
-   npm install
-   npm run dev               # http://localhost:5173
-   ```
-The home page shows API status, database ping and browser→API round-trip time.
+The app runs on Vercel (client), Render (API) and MongoDB Atlas. [DEPLOYMENT.md](DEPLOYMENT.md) has the full setup, the environment variables and a checklist for testing the live site.
 
-## Structure
+Atlas pauses free clusters that have no connections for 30 days. `.github/workflows/keepalive.yml` connects every few days to prevent that. It needs a `MONGODB_URI` secret in the repo's Actions settings. GitHub turns off scheduled workflows after 60 days without a commit, so if the repo goes quiet, re-enable it from the Actions tab.
+
+## Project layout
+
 ```
 server/
-  src/index.js            boot, graceful shutdown
-  src/app.js              middleware + routes
-  src/config/db.js        Mongo connection (pooling, ping)
-  src/routes/health.js    /api/health (DB ping), /api/health/live
-  src/middleware/error.js 404 + error handler
-  src/middleware/auth.js  requireAuth (JWT check)
-  src/models/User.js      user schema
-  src/controllers/auth.js register, login, Google, me, logout
-  src/routes/auth.js      /api/auth/* + rate limits
-  src/validators/auth.js  zod schemas
-  src/utils/token.js      JWT + cookie helpers
-  scripts/keepalive.js    used by the GitHub Action
+  src/app.js, index.js       app setup and startup
+  src/routes, controllers    HTTP layer (auth, problems, progress, execute, submissions, ai)
+  src/services               catalog cache, progress, quotas, history, stats, seeding
+  src/exec                   code wrapping, drivers, runner, verdicts, compiler providers
+  src/ai                     prompt building, Gemini provider
+  src/models                 Mongoose schemas
+  data/src                   problem sources; data/problems.json is generated
+  scripts                    build-problems, seed, smoke tests, keepalive
+  tests                      node:test suites
 client/
-  src/App.jsx, pages/ (Home, Login, Register, Dashboard), lib/api.js
-  src/context/AuthContext.jsx       session state
-  src/components/GoogleButton.jsx   Sign in with Google
-  src/components/ProtectedRoute.jsx
-deploy/keepalive.yml      move to .github/workflows/ before pushing
+  src/pages                  Home, Login, Register, Problems, ProblemDetail, Visualize, Dashboard
+  src/components             editor, result panel, AI tutor, visualizer and dashboard widgets
+  src/lib                    API wrapper, visualizer engine, small helpers
+docs/problem-library-spec.md
+DEPLOYMENT.md
 ```
