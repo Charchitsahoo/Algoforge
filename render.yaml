@@ -1,0 +1,29 @@
+# Render Blueprint for the AlgoForge API. Render reads this when you choose New > Blueprint.
+# Secrets are NOT stored here: "sync: false" makes Render ask for the value in its dashboard.
+services:
+  - type: web
+    name: algoforge-api
+    runtime: node
+    plan: free
+    # Closest Render region to India. Cannot be changed after the service is created.
+    region: singapore
+    # The API lives in /server. Node 22 comes from "engines" in server/package.json.
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    # Answers 200 without touching the database, so a brief Atlas hiccup never restarts the service.
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      # Render generates a random 256-bit secret for you (never shown in git).
+      - key: JWT_SECRET
+        generateValue: true
+      # Exact frontend origin, e.g. https://your-app.vercel.app (no path). Update after Vercel deploy.
+      - key: CLIENT_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false

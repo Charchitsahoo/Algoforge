@@ -25,6 +25,12 @@ function checkEnv() {
     throw new Error('COOKIE_SAMESITE must be one of: lax, strict, none');
   }
 
+  const tp = process.env.TRUST_PROXY;
+  if (tp !== undefined && tp !== '' && !(Number.isInteger(+tp) && +tp >= 0 && +tp <= 5)) {
+    throw new Error('TRUST_PROXY must be a whole number from 0 to 5');
+  }
+  if (process.env.DEBUG_CLIENT_IP === '1') console.warn('[api] DEBUG_CLIENT_IP is on: /debug/ip is exposed. Turn it off after checking.');
+
   const origins = getAllowedOrigins(); // throws a clear error on a malformed CLIENT_URL
   if (isProd && origins.some((o) => /localhost|127\.0\.0\.1/.test(o))) {
     console.warn('[api] CLIENT_URL contains localhost in production. Is that intended?');

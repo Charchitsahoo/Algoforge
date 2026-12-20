@@ -13,7 +13,10 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // behind Render/Railway/Nginx
+  // Number of proxy hops in front of the app (Render's edge). Express then takes req.ip from the
+  // matching X-Forwarded-For entry, which the rate limiter relies on. Adjustable without a code
+  // change: set TRUST_PROXY in the dashboard (see DEPLOYMENT.md, "Verify client IP detection").
+  app.set('trust proxy', Number.isInteger(+process.env.TRUST_PROXY) && process.env.TRUST_PROXY !== '' ? +process.env.TRUST_PROXY : 1);
 
   const origins = getAllowedOrigins(); // from CLIENT_URL (falls back to CLIENT_ORIGIN, then localhost in dev)
 
@@ -51,6 +54,19 @@ export function createApp() {
   app.use('/api/health', healthRouter);
 
   app.use('/api/auth', authRouter);
+
+  // TEMPORARY diagnostic, off unless DEBUG_CLIENT_IP=1. Shows what the proxy chain delivers so you
+  // can pick the right TRUST_PROXY. Reveals only the caller's own address. Turn it off afterwards.
+  if (process.env.DEBUG_CLIENT_IP === '1') {
+    app.get('/debug/ip', (req, res) =>
+      res.set('Cache-Control', 'no-store').json({
+        ip: req.ip,
+        trustProxy: app.get('trust proxy'),
+        xForwardedFor: req.get('x-forwarded-for') || null,
+        socketAddress: req.socket.remoteAddress,
+      })
+    );
+  }
 
   app.use(notFound);
   app.use(errorHandler);
