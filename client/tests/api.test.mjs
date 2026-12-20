@@ -74,3 +74,15 @@ test('warmUp pings the liveness route and never throws', async () => {
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(calls[0].url, 'https://x.example/api/health/live');
 });
+
+test('errors carry the status and the server details', async () => {
+  const { api } = make([json(429, { error: { message: 'Limit reached', details: { code: 'quota_user', resetsAt: '2026-01-01T00:00:00Z' } } })]);
+  await assert.rejects(() => api('/execute/run', { method: 'POST', body: { a: 1 } }), (e) => e.message === 'Limit reached' && e.status === 429 && e.details.code === 'quota_user');
+});
+
+test('a coded 503 from the app keeps its message, a bare 503 stays generic', async () => {
+  const a = make([json(503, { error: { message: 'Code execution is not set up.', details: { code: 'exec_not_configured' } } })]).api;
+  await assert.rejects(() => a('/execute/run', { method: 'POST', body: { a: 1 } }), (e) => e.message === 'Code execution is not set up.' && e.details.code === 'exec_not_configured');
+  const b = make([json(503, {})]).api;
+  await assert.rejects(() => b('/execute/run', { method: 'POST', body: { a: 1 } }), /starting up/);
+});

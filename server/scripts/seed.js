@@ -9,6 +9,8 @@ import { connectWithRetry, disconnectDB } from '../src/config/db.js';
 import { Problem } from '../src/models/Problem.js';
 import { ProblemTests } from '../src/models/ProblemTests.js';
 import { Progress } from '../src/models/Progress.js';
+import { ExecUsage } from '../src/models/ExecUsage.js';
+import { Submission } from '../src/models/Submission.js';
 import { seedProblems, ensureIndexes } from '../src/services/seed.js';
 
 const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'problems.json');
@@ -21,7 +23,7 @@ if (/<|xxxxx/.test(process.env.MONGODB_URI)) { console.error('MONGODB_URI still 
 
 try {
   await connectWithRetry({ attempts: 3 });
-  if (!dryRun) await ensureIndexes([Problem, ProblemTests, Progress]);
+  if (!dryRun) await ensureIndexes([Problem, ProblemTests, Progress, ExecUsage, Submission]);
   const res = await seedProblems({ Problem, ProblemTests }, data, { dryRun, prune });
   const line = (n, s) => `${n.padEnd(14)} inserted ${s.inserted}, updated ${s.updated}, unchanged ${s.unchanged}${s.stale ? `, not in file ${s.stale}` : ''}`;
   console.log(dryRun ? 'DRY RUN (nothing written)' : 'Seed finished');

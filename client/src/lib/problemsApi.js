@@ -31,3 +31,9 @@ export function getMeta() {
   }
   return metaPromise;
 }
+
+// Code execution. All three need a signed-in user; the server enforces that and the daily limits.
+export const runCode = (body) => api('/execute/run', { method: 'POST', body });
+export const submitCode = (body) => api('/execute/submit', { method: 'POST', body });
+export const runCustom = (body) => api('/execute/custom', { method: 'POST', body });
+export const getHistory = (slug, signal) => api(`/submissions/${encodeURIComponent(slug)}`, { signal });

@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
 import RichText from '../components/RichText.jsx';
-import { LANGUAGES, getMeta, getProblem, getProgress } from '../lib/problemsApi.js';
+import ResultPanel, { verdictLabel } from '../components/ResultPanel.jsx';
+import { LANGUAGES, getHistory, getMeta, getProblem, getProgress, runCode, runCustom, submitCode } from '../lib/problemsApi.js';
 
 // Monaco and its wrapper load only when a problem page opens.
 const CodeEditor = lazy(() => import('../components/CodeEditor.jsx'));
@@ -32,15 +33,26 @@ export default function ProblemDetail() {
   const [lang, setLang] = useState(() => (knownLang(readStore(LANG_KEY)) ? readStore(LANG_KEY) : 'cpp'));
   const [code, setCode] = useState('');
   const [notice, setNotice] = useState(null);
+  const [busy, setBusy] = useState(null); // 'run' | 'submit' | 'custom' while a request is in flight
+  const [result, setResult] = useState(null);
+  const [failure, setFailure] = useState(null);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customText, setCustomText] = useState('');
+  const [history, setHistory] = useState([]);
   const saveTimer = useRef(null);
+  const runToken = useRef(0); // lets a finished request be ignored if the person has moved on
 
   useEffect(() => {
     const ctrl = new AbortController();
     setLoad({ loading: true, error: '', problem: null });
     setNotice(null);
+    setResult(null);
+    setFailure(null);
+    runToken.current += 1;
     getProblem(slug, ctrl.signal)
       .then(({ problem }) => {
         setLoad({ loading: false, error: '', problem });
+        setCustomText(JSON.stringify(problem.examples?.[0]?.args ?? []));
         document.title = `${problem.title} · AlgoForge`;
       })
       .catch((err) => {
@@ -62,6 +74,14 @@ export default function ProblemDetail() {
     if (!user) return undefined;
     const ctrl = new AbortController();
     getProgress(slug, ctrl.signal).then((d) => setProgress(d.progress)).catch(() => {});
+    return () => ctrl.abort();
+  }, [slug, user]);
+
+  useEffect(() => {
+    setHistory([]);
+    if (!user) return undefined;
+    const ctrl = new AbortController();
+    getHistory(slug, ctrl.signal).then((d) => setHistory(d.submissions)).catch(() => {});
     return () => ctrl.abort();
   }, [slug, user]);
 
@@ -100,9 +120,45 @@ export default function ProblemDetail() {
     setCode(problem.starters?.[lang] ?? '');
   }
 
-  // Phase D connects these to the execution service. Until then they only explain what is needed.
-  function act(kind) {
-    setNotice(user ? { kind: 'soon', action: kind } : { kind: 'auth', action: kind });
+  async function execute(kind) {
+    if (busy) return;
+    if (!user) {
+      setResult(null);
+      setFailure(null);
+      setNotice({ kind: 'auth', action: kind === 'submit' ? 'submit' : 'run' });
+      return;
+    }
+    let args;
+    if (kind === 'custom') {
+      try {
+        args = JSON.parse(customText);
+        if (!Array.isArray(args)) throw new Error('not an array');
+      } catch {
+        setResult(null);
+        setFailure({ message: 'The input must be a JSON array with one entry per argument, for example [[2,7,11,15], 9].' });
+        return;
+      }
+    }
+    const token = ++runToken.current;
+    setBusy(kind);
+    setNotice(null);
+    setFailure(null);
+    setResult(null);
+    try {
+      const body = { slug: problem.slug, language: lang, code, ...(kind === 'custom' ? { args } : {}) };
+      const res = await (kind === 'submit' ? submitCode(body) : kind === 'custom' ? runCustom(body) : runCode(body));
+      if (token !== runToken.current) return;
+      setResult(res);
+      if (kind === 'submit') {
+        if (res.submission) setHistory((h) => [res.submission, ...h].slice(0, 20));
+        getProgress(problem.slug).then((d) => setProgress(d.progress)).catch(() => {});
+      }
+    } catch (err) {
+      if (token !== runToken.current) return;
+      setFailure({ message: err.message || 'Something went wrong. Please try again.', code: err.details?.code });
+    } finally {
+      if (token === runToken.current) setBusy(null);
+    }
   }
 
   if (load.loading) return <p className="muted">Loading problem…</p>;
@@ -200,26 +256,67 @@ export default function ProblemDetail() {
         </div>
 
         <div className="action-bar">
-          <button type="button" className="btn ghost-btn" onClick={() => act('run')}>Run code</button>
-          <button type="button" className="btn" onClick={() => act('submit')}>Submit</button>
+          <button type="button" className="btn ghost-btn" disabled={!!busy} onClick={() => execute('run')}>
+            {busy === 'run' ? 'Running…' : 'Run code'}
+          </button>
+          <button type="button" className="btn" disabled={!!busy} onClick={() => execute('submit')}>
+            {busy === 'submit' ? 'Judging…' : 'Submit'}
+          </button>
+          <button type="button" className="btn-link" aria-expanded={customOpen} onClick={() => setCustomOpen((o) => !o)}>
+            Custom input {customOpen ? '▴' : '▾'}
+          </button>
           <span className="muted small">Your code is saved in this browser.</span>
         </div>
 
+        {customOpen && (
+          <div className="custom-input">
+            <label htmlFor="custom-args" className="small muted">
+              Arguments as a JSON array: {problem.signature.params.map((p) => `${p.name} (${p.type})`).join(', ')}
+            </label>
+            <textarea id="custom-args" spellCheck={false} rows={3} value={customText} onChange={(e) => setCustomText(e.target.value)} />
+            <button type="button" className="btn small-btn ghost-btn" disabled={!!busy} onClick={() => execute('custom')}>
+              {busy === 'custom' ? 'Running…' : 'Run with this input'}
+            </button>
+          </div>
+        )}
+
         <div className="console" aria-live="polite">
-          {!notice && <p className="muted small">Run executes your code on the example cases. Submit checks it against every hidden test.</p>}
+          {busy && <p className="muted small">Running your code. The first run after a quiet spell can take a few seconds.</p>}
+          {!busy && !notice && !failure && !result && (
+            <p className="muted small">Run checks the examples. Submit checks every hidden test. Custom input runs your function on arguments you choose.</p>
+          )}
           {notice?.kind === 'auth' && (
             <p className="small">
               Sign in to {notice.action === 'run' ? 'run your code' : 'submit a solution'}. You can keep writing in the meantime.{' '}
               <Link to="/login">Sign in</Link> or <Link to="/register">create an account</Link>.
             </p>
           )}
-          {notice?.kind === 'soon' && (
-            <p className="small">
-              Code execution isn't switched on yet. It arrives in the next phase, and nothing was run or recorded.
-              Your code is saved in this browser.
-            </p>
-          )}
+          {failure && <p className="small bad" role="alert">{failure.message}</p>}
+          {!busy && result && <ResultPanel result={result} />}
         </div>
+
+        {user && (
+          <details className="reveal history" open={history.length > 0}>
+            <summary>Your submissions ({history.length})</summary>
+            {history.length === 0 ? (
+              <p className="muted small">Nothing submitted yet.</p>
+            ) : (
+              <table className="history-table">
+                <tbody>
+                  {history.map((h) => (
+                    <tr key={h.id}>
+                      <td className={h.verdict === 'accepted' ? 'good' : 'bad'}>{verdictLabel(h.verdict)}</td>
+                      <td>{LANGUAGES.find((l) => l.key === h.language)?.label || h.language}</td>
+                      <td className="muted">{h.passed}/{h.total}</td>
+                      <td className="muted">{h.timeMs != null ? `${h.timeMs} ms` : ''}</td>
+                      <td className="muted">{new Date(h.createdAt).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </details>
+        )}
       </section>
     </div>
   );

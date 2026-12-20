@@ -78,6 +78,13 @@ export function fakeModel(initial = []) {
       }
       return { upsertedCount, modifiedCount, matchedCount: modifiedCount };
     },
+    async create(doc) {
+      this.writes++;
+      const row = { _id: `c${rows.length}_${Math.random().toString(36).slice(2, 7)}`, ...doc };
+      rows.push(row);
+      return { ...row, toObject: () => ({ ...row }) };
+    },
+    async createIndexes() {},
     async deleteMany(f) { for (let i = rows.length - 1; i >= 0; i--) if (matches(rows[i], f)) rows.splice(i, 1); },
   };
 }

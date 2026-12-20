@@ -8,6 +8,8 @@ import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
 import problemsRouter from './routes/problems.js';
 import progressRouter from './routes/progress.js';
+import executeRouter from './routes/execute.js';
+import submissionsRouter from './routes/submissions.js';
 import { notFound, errorHandler } from './middleware/error.js';
 import { getAllowedOrigins, originGuard } from './middleware/origin.js';
 
@@ -69,6 +71,14 @@ export function createApp() {
     next();
   });
   app.use('/api/progress', progressRouter);
+
+  // Code execution and submission history (sign-in required; per-user limits live in the routers)
+  app.use(['/api/execute', '/api/submissions'], (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  app.use('/api/execute', executeRouter);
+  app.use('/api/submissions', submissionsRouter);
 
   // TEMPORARY diagnostic, off unless DEBUG_CLIENT_IP=1. Shows what the proxy chain delivers so you
   // can pick the right TRUST_PROXY, and whether the Origin header survives the Vercel proxy.

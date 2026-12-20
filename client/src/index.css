@@ -130,3 +130,27 @@ code { background: #232837; border-radius: 4px; padding: 1px 6px; font-size: 0.8
   .nav-links { gap: 12px; }
   .filters .field { flex: 1 1 140px; }
 }
+
+/* --- Phase D: results, custom input, history --- */
+.custom-input { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.custom-input textarea { width: 100%; background: var(--panel); color: var(--text); border: 1px solid #2a2f3d; border-radius: 8px; padding: 10px; font: 0.88rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; }
+.custom-input textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.console { max-height: 340px; overflow-y: auto; }
+.result-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-bottom: 8px; }
+.result-head strong { font-size: 1.05rem; }
+.result-pre { margin: 6px 0 10px; background: #12151c; border: 1px solid #222632; border-radius: 8px; padding: 8px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font: 0.85rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.case { margin-bottom: 4px; }
+.case-label { margin: 8px 0 0; font-size: 0.85rem; font-weight: 600; }
+.case-passed .case-label { color: var(--good); }
+.case-failed .case-label, .case-error .case-label { color: var(--bad); }
+.case-skipped .case-label { color: var(--muted); }
+.hidden-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.hidden-chip { font-size: 0.78rem; padding: 2px 8px; border-radius: 6px; border: 1px solid #2a2f3d; color: var(--muted); }
+.hidden-passed { color: var(--good); border-color: #1f4a30; }
+.hidden-failed, .hidden-error { color: var(--bad); border-color: #55252a; }
+.quota-line { margin: 8px 0 0; }
+.history { margin-top: 0; }
+.history-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.history-table td { padding: 5px 8px 5px 0; border-bottom: 1px solid #1d212b; }
+.history-table tr:last-child td { border-bottom: 0; }
+@media (max-width: 900px) { .console { max-height: none; } }

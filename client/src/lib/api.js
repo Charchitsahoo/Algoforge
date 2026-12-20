@@ -42,16 +42,23 @@ export function createApi({
         throw new Error("Can't reach the server. Check your connection and try again.");
       }
 
+      let data;
       if (RETRY_STATUSES.has(res.status)) {
         if (canRetry && attempt < retries) {
           await wait(retryDelayMs);
           continue;
         }
-        throw new Error('The server is starting up. Please try again in a few seconds.');
+        // The app itself can answer 503 with a coded reason (for example code execution not set up).
+        // Gateway errors from Render or Vercel carry no such code and get the generic start-up message.
+        data = await res.json().catch(() => ({}));
+        if (!data?.error?.details?.code) throw new Error('The server is starting up. Please try again in a few seconds.');
+      } else {
+        data = await res.json().catch(() => ({}));
       }
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error?.message || `Request failed (${res.status})`);
+      if (!res.ok) {
+        // status and details (for example {code, resetsAt}) let callers react to specific failures
+        throw Object.assign(new Error(data?.error?.message || `Request failed (${res.status})`), { status: res.status, details: data?.error?.details });
+      }
       return data;
     }
   }

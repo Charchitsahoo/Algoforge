@@ -281,3 +281,73 @@ Accounts created while testing stay in Atlas. Delete them: Atlas > Browse Collec
 | `client/src/main.jsx`, `client/src/components/ProtectedRoute.jsx` | Warm-up ping and "server is waking up" hint |
 | `client/vite.config.js` | Dev and preview proxy, `DEV_API_TARGET` |
 | `client/package.json` | Engines, `test` script |
+
+---
+
+## Part F: Code execution (Phase D, OnlineCompiler.io)
+
+Run, Submit and custom-input runs send your code to OnlineCompiler.io, a hosted sandbox. The API server never runs user code. Everything about the provider lives in `server/src/exec/providers/onlinecompiler.js`.
+
+### F1. Get a key and set it on Render
+
+1. Create an account at onlinecompiler.io and open its **API Keys** page. Create a **REST API key**. Do not use a key from the Widgets page: those are for browser embeds and are rejected by the REST API.
+2. Render dashboard, your service, **Environment**, add `ONLINECOMPILER_API_KEY` with the key. Save. Render restarts the service.
+3. Never put the key in the code, in `render.yaml`, in a `VITE_` variable or in chat. If it is ever exposed, delete it on the provider's page and create a new one.
+
+| Variable | Needed | Default | Meaning |
+|---|---|---|---|
+| `ONLINECOMPILER_API_KEY` | yes | none | Without it Run and Submit answer 503 `exec_not_configured` |
+| `ONLINECOMPILER_BASE_URL` | no | `https://api.onlinecompiler.io` | Only if the provider moves its API |
+| `EXEC_USER_DAILY_LIMIT` | no | 100 | Runs and submits per user per UTC day |
+| `EXEC_GLOBAL_DAILY_LIMIT` | no | 3000 | Across all users per UTC day (3000 a day is about 90,000 a month) |
+| `EXEC_BURST_PER_MIN` | no | 6 | Requests per user per minute |
+| `EXEC_RUN_TIME_SEC` / `EXEC_SUBMIT_TIME_SEC` | no | 5 / 10 | Time limit sent to the provider |
+| `EXEC_MEMORY_MB` | no | 256 | Memory limit sent to the provider |
+
+`ONLINECOMPILER_API_HOST` is not used: this provider needs no host header.
+
+### F2. MongoDB
+
+Two new collections are created automatically, nothing existing changes:
+
+- `exec_usage`: daily counters, unique on (key, day), with a TTL so old days disappear.
+- `submissions`: verdict history (no code), newest 20 per user and problem, expires after 90 days.
+
+The server creates their indexes on first use. `npm run seed` also creates them, which is the clean way to do it once from your machine.
+
+### F3. Local testing
+
+```powershell
+cd server
+npm test                    # runs the real-runtime tests too when g++, python and node are installed; skips what is missing
+npm run seed                # creates the new indexes in Atlas
+npm run smoke:problems      # real MongoDB: quota atomicity under concurrency, history trimming, indexes
+```
+
+To try the real provider locally, put `ONLINECOMPILER_API_KEY=...` in `server/.env`, run `npm run dev` in `server` and `npm run dev` in `client`, sign in, and open a problem.
+
+### F4. Live test checklist (do this once after setting the key)
+
+Sign in on the deployed site, open **Pair With Target Sum**, and for each of **C++, Python and JavaScript**:
+
+1. Starter code, press **Run**: expect "Wrong answer" or an empty-result error, not a server error.
+2. Paste a correct solution, **Run**: all examples pass, time and memory are shown.
+3. **Submit**: Accepted, a green history row, and the problem shows Solved in the library.
+4. Add a deliberate syntax error, **Run**: Compilation Error with a readable message and the right line number.
+5. Make it crash (index out of range, or null pointer in C++): Runtime Error, and the other results are kept.
+6. Add an infinite loop, **Run**: Time Limit Exceeded within about 5 seconds.
+7. **Custom input**: type `[[1,5,9], 14]` and get `[1,2]`.
+8. Sign out and press Run: you are asked to sign in. In the browser's Network tab, check that no request or response contains your API key or any hidden test input.
+
+If step 4 or 6 shows the wrong verdict, send me the line from the Render logs that starts with `[exec]`: the provider's exact status text is the one thing I could not confirm without a real key.
+
+### F5. When something goes wrong
+
+| Symptom | Cause and fix |
+|---|---|
+| 503 `exec_not_configured` | `ONLINECOMPILER_API_KEY` missing or blank on Render |
+| 503 `exec_unavailable`, Render log `kind=auth` | Wrong key type or key deleted. Create a new REST key |
+| 503 `exec_busy` | Provider rate limit. Wait the number of seconds shown |
+| 429 `quota_user` / `quota_global` | Your daily limits. They reset at midnight UTC (5:30 am IST) |
+| 429 `exec_in_progress` | A previous run is still going. Wait for it |
+| Log `kind=rate_limited` with no Retry-After | The provider's monthly allowance is spent |

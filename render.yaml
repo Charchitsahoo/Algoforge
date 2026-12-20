@@ -32,3 +32,7 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
+      # Code execution (Run and Submit). Create a REST API key on onlinecompiler.io and paste it in the
+      # Render dashboard. Optional tuning variables are listed in server/.env.example.
+      - key: ONLINECOMPILER_API_KEY
+        sync: false

@@ -11,6 +11,10 @@ import { createApp } from '../src/app.js';
 import { Problem } from '../src/models/Problem.js';
 import { ProblemTests } from '../src/models/ProblemTests.js';
 import { Progress } from '../src/models/Progress.js';
+import { ExecUsage } from '../src/models/ExecUsage.js';
+import { Submission } from '../src/models/Submission.js';
+import { createQuota } from '../src/services/quota.js';
+import { createHistory } from '../src/services/history.js';
 import { seedProblems, ensureIndexes } from '../src/services/seed.js';
 import { progressService } from '../src/services/shared.js';
 import { signToken } from '../src/utils/token.js';
@@ -23,10 +27,11 @@ if (!process.env.MONGODB_URI || /<|xxxxx/.test(process.env.MONGODB_URI)) { conso
 if (!process.env.JWT_SECRET) { console.error('Set JWT_SECRET in server/.env first.'); process.exit(1); }
 
 const userId = new mongoose.Types.ObjectId();
+const smokeGlobalKey = `smoke-global-${userId}`;
 let server;
 try {
   await connectWithRetry({ attempts: 3 });
-  await ensureIndexes([Problem, ProblemTests, Progress]);
+  await ensureIndexes([Problem, ProblemTests, Progress, ExecUsage, Submission]);
 
   // --- seeding
   const first = await seedProblems({ Problem, ProblemTests }, data);
@@ -78,11 +83,42 @@ try {
   check('list: status filter solved', (await get('/api/problems?status=solved', token)).body.items.map((p) => p.slug).join() === 'pair-with-target-sum');
   check('list: status flag on items', (await get('/api/problems?limit=50', token)).body.items.find((p) => p.slug === 'pair-with-target-sum')?.status === 'solved');
   check('list: status filter needs sign-in', (await get('/api/problems?status=solved')).status === 401);
+
+  // --- execution layer against the real database: indexes, atomic quotas under concurrency, history trimming
+  const usageIdx = await ExecUsage.collection.indexes();
+  check('index: exec_usage unique (key, day)', usageIdx.some((i) => i.unique && i.key.key === 1 && i.key.day === 1));
+  check('index: exec_usage TTL on expiresAt', usageIdx.some((i) => i.key.expiresAt === 1 && i.expireAfterSeconds === 0));
+  const subIdx = await Submission.collection.indexes();
+  check('index: submissions (userId, problemSlug, createdAt)', subIdx.some((i) => i.key.userId === 1 && i.key.problemSlug === 1 && i.key.createdAt === -1));
+  check('index: submissions TTL (90 days)', subIdx.some((i) => i.key.createdAt === 1 && i.expireAfterSeconds === 90 * 86400));
+
+  const quota = createQuota({ Usage: ExecUsage, config: { userDaily: 10, globalDaily: 1000 }, globalKey: smokeGlobalKey });
+  const attempts = await Promise.all(Array.from({ length: 40 }, () => quota.reserve(String(userId), 1)));
+  const granted = attempts.filter((a) => a.ok);
+  const key = `u:${userId}`;
+  const usageDoc = await ExecUsage.findOne({ key }).lean();
+  check('quota: 40 concurrent requests against a limit of 10 grant exactly 10', granted.length === 10, `${granted.length} granted`);
+  check('quota: the counter never exceeds the limit', usageDoc?.count === 10, `count ${usageDoc?.count}`);
+  check('quota: refused requests report who hit the limit', attempts.filter((a) => !a.ok).every((a) => a.scope === 'user' && a.resetsAt > new Date()));
+  await granted[0].release();
+  check('quota: a refund frees exactly one slot', (await ExecUsage.findOne({ key }).lean()).count === 9 && (await quota.reserve(String(userId), 1)).ok && !(await quota.reserve(String(userId), 1)).ok);
+  const tight = createQuota({ Usage: ExecUsage, config: { userDaily: 100, globalDaily: 3 }, globalKey: `${smokeGlobalKey}-t` });
+  const g = await Promise.all(Array.from({ length: 8 }, () => tight.reserve(`${userId}-g`, 1)));
+  check('quota: global cap holds under concurrency, and refused users are not charged', g.filter((x) => x.ok).length === 3 && (await ExecUsage.findOne({ key: `u:${userId}-g` }).lean()).count === 3);
+
+  const history = createHistory({ Submission, keep: 3 });
+  for (let i = 0; i < 5; i++) await history.record({ userId, problemSlug: 'pair-with-target-sum', language: 'python', verdict: 'accepted', passed: 5, total: 5, timeMs: 10, memoryKb: 100 });
+  check('history: only the newest 3 are kept', (await history.list(userId, 'pair-with-target-sum')).length === 3 && (await Submission.countDocuments({ userId })) === 3);
+  check('execute: signed out is 401', (await fetch(`${base}/api/execute/run`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status === 401);
+  const bad = await fetch(`${base}/api/execute/run`, { method: 'POST', headers: { 'content-type': 'application/json', cookie: `af_token=${token}` }, body: '{}' });
+  check('execute: signed in with an empty body is 400, not a crash', bad.status === 400);
 } catch (err) {
   console.error('Smoke test crashed:', err);
   failures++;
 } finally {
   try { await Progress.deleteMany({ userId }); } catch { /* ignore */ }
+  try { await Submission.deleteMany({ userId }); } catch { /* ignore */ }
+  try { await ExecUsage.deleteMany({ key: { $in: [`u:${userId}`, `u:${userId}-g`, smokeGlobalKey, `${smokeGlobalKey}-t`] } }); } catch { /* ignore */ }
   server?.close();
   await disconnectDB().catch(() => {});
 }
