@@ -17,10 +17,11 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      # Render's proxy chain is: client, Cloudflare, Render internal (measured 2026-12-20 with /debug/ip),
-      # so the real visitor is the 3rd entry from the right. Used for per-user login rate limits.
+      # With the Vercel proxy in front, the chain is: client, Vercel server, Cloudflare, Render internal
+      # (measured 2026-12-20 through /api/debug/ip), so the real visitor is the 4th entry from the right.
+      # Used for per-user login rate limits. Direct calls to Render (3 hops) are not covered by this.
       - key: TRUST_PROXY
-        value: "3"
+        value: "4"
       - key: MONGODB_URI
         sync: false
       # Render generates a random 256-bit secret for you (never shown in git).
