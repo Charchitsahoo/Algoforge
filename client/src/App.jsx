@@ -40,11 +40,13 @@ function Nav() {
 
 export default function App() {
   // The editor needs more room than the text pages
-  const wide = /^\/(problems\/[^/]+|visualize)/.test(useLocation().pathname);
+  const { pathname } = useLocation();
+  const wide = /^\/(problems\/[^/]+|visualize)/.test(pathname);
+  const home = pathname === '/'; // the landing page brings its own header and full-width layout
   return (
     <div className="app">
-      <Nav />
-      <main className={wide ? 'wide' : undefined}>
+      {!home && <Nav />}
+      <main className={wide ? 'wide' : home ? 'landing' : undefined}>
         <Suspense fallback={<p className="muted">Loading…</p>}>
           <Routes>
             <Route path="/" element={<Home />} />

@@ -1,36 +1,49 @@
 import { useEffect, useState } from 'react';
-import { api } from '../lib/api.js';
+import LandingNav from '../components/landing/LandingNav.jsx';
+import Hero from '../components/landing/Hero.jsx';
+import PlatformStats from '../components/landing/Stats.jsx';
+import { Features, HowItWorks, AiSection, PracticePreview, About, FinalCta } from '../components/landing/Sections.jsx';
+import Footer from '../components/landing/Footer.jsx';
+import { FALLBACK_PROBLEM, SAMPLE_SLUG } from '../lib/landing.js';
+import { getProblem, peekProblem } from '../lib/problemsApi.js';
+import '../landing.css';
 
-export default function Home() {
-  const [health, setHealth] = useState(null);
-  const [error, setError] = useState('');
-
+// One real problem from the library feeds both previews. The built-in copy is used only until it loads, or if
+// the API can't be reached.
+function useSampleProblem() {
+  const [problem, setProblem] = useState(() => peekProblem(SAMPLE_SLUG)?.data.problem || FALLBACK_PROBLEM);
   useEffect(() => {
     const ctrl = new AbortController();
-    const t0 = performance.now();
-    api('/health', { signal: ctrl.signal })
-      .then((d) => setHealth({ ...d, roundTripMs: Math.round(performance.now() - t0) }))
-      .catch((e) => e.name !== 'AbortError' && setError(e.message));
+    getProblem(SAMPLE_SLUG, ctrl.signal).then((d) => setProblem(d.problem)).catch(() => {});
     return () => ctrl.abort();
+  }, []);
+  return problem;
+}
+
+export default function Home() {
+  const problem = useSampleProblem();
+
+  useEffect(() => {
+    document.title = 'AlgoForge: master DSA with practice, visualizations and AI hints';
+    document.documentElement.classList.add('lp-smooth'); // smooth anchor scrolling only while this page is open
+    return () => document.documentElement.classList.remove('lp-smooth');
   }, []);
 
   return (
-    <section className="hero">
-      <h1>Master DSA, one step at a time.</h1>
-      <p className="muted">Interactive visualizations, dry runs, categorized practice and AI hints.</p>
-
-      <div className="card">
-        <h2>System status</h2>
-        {error && <p className="bad">API unreachable: {error}</p>}
-        {!error && !health && <p className="muted">Checking…</p>}
-        {health && (
-          <ul>
-            <li>API: <b className={health.status === 'ok' ? 'good' : 'bad'}>{health.status}</b></li>
-            <li>Database: <b>{health.db}</b> ({health.dbLatencyMs} ms ping)</li>
-            <li>Browser → API round trip: {health.roundTripMs} ms</li>
-          </ul>
-        )}
+    <div className="lp">
+      <a className="lp-skip" href="#lp-main">Skip to content</a>
+      <LandingNav />
+      <div id="lp-main" tabIndex={-1}>
+        <Hero problem={problem} />
+        <PlatformStats />
+        <Features />
+        <HowItWorks />
+        <AiSection />
+        <PracticePreview problem={problem} />
+        <About />
+        <FinalCta />
       </div>
-    </section>
+      <Footer />
+    </div>
   );
 }
