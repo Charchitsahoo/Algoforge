@@ -36,3 +36,7 @@ services:
       # Render dashboard. Optional tuning variables are listed in server/.env.example.
       - key: ONLINECOMPILER_API_KEY
         sync: false
+      # AI hints (Phase 5). Create a Gemini API key in Google AI Studio and paste it in the Render dashboard. Without it the
+      # AI tutor answers 503 "ai_not_configured" and everything else keeps working.
+      - key: GEMINI_API_KEY
+        sync: false

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { getSummary } from '../lib/problemsApi.js';
+import { getSummary, getStats } from '../lib/problemsApi.js';
+import { StreakCards, ActivityCalendar, RecentSubmissions, WeakTopics, NextProblem } from '../components/dashboard/Widgets.jsx';
 
 function Bar({ label, value, total }) {
   const pct = total ? Math.min(100, Math.round((value / total) * 100)) : 0;
@@ -20,12 +21,17 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState('');
+  const [stats, setStats] = useState(null);
+  const [statsError, setStatsError] = useState('');
 
   useEffect(() => {
     const ctrl = new AbortController();
     getSummary(ctrl.signal)
       .then(setSummary)
       .catch((err) => { if (err?.name !== 'AbortError') setError(err.message || 'Could not load your progress.'); });
+    getStats(ctrl.signal)
+      .then(setStats)
+      .catch((err) => { if (err?.name !== 'AbortError') setStatsError(err.message || 'Could not load your activity.'); });
     return () => ctrl.abort();
   }, []);
 
@@ -55,6 +61,39 @@ export default function Dashboard() {
         )}
         <p><Link to="/problems" className="btn small-btn">Browse problems</Link></p>
       </div>
+
+      <div className="card">
+        <h2>Activity</h2>
+        {statsError && <p className="bad">{statsError}</p>}
+        {!stats && !statsError && <p className="muted">Loading your activity…</p>}
+        {stats && (
+          <>
+            <StreakCards activity={stats.activity} submissions={stats.submissions} />
+            <ActivityCalendar days={stats.activity.days} />
+            <p className="muted stat-note">Streaks and the calendar use your last {stats.activity.windowDays} days of submissions.</p>
+          </>
+        )}
+      </div>
+
+      {stats && (
+        <div className="dash-grid">
+          <div className="card">
+            <h2>Next problem to try</h2>
+            <NextProblem next={stats.next} />
+          </div>
+          <div className="card">
+            <h2>Weak spots</h2>
+            <WeakTopics items={stats.weakTopics} />
+          </div>
+        </div>
+      )}
+
+      {stats && (
+        <div className="card">
+          <h2>Recent submissions</h2>
+          <RecentSubmissions items={stats.recent} />
+        </div>
+      )}
 
       <div className="card">
         <h2>Account</h2>

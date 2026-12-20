@@ -37,3 +37,10 @@ export const runCode = (body) => api('/execute/run', { method: 'POST', body });
 export const submitCode = (body) => api('/execute/submit', { method: 'POST', body });
 export const runCustom = (body) => api('/execute/custom', { method: 'POST', body });
 export const getHistory = (slug, signal) => api(`/submissions/${encodeURIComponent(slug)}`, { signal });
+
+// Streaks, practice calendar, recent submissions, weak topics and a suggested problem. `tz` is the browser's
+// offset from UTC in minutes (east positive) so the server counts "today" in the user's own day.
+export const getStats = (signal) => api(`/progress/stats?tz=${-new Date().getTimezoneOffset()}`, { signal });
+
+// AI tutor. Needs sign-in; the server enforces per-user daily limits. mode: 'hint' (level 1-3) or 'debug'.
+export const getAiHint = (body, signal) => api('/ai/hint', { method: 'POST', body, signal });

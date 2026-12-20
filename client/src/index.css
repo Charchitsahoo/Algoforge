@@ -212,3 +212,36 @@ code { background: #232837; border-radius: 4px; padding: 1px 6px; font-size: 0.8
 .viz-vars th { text-align: left; color: var(--muted); font-weight: 500; padding: 3px 12px 3px 0; width: 40%; }
 .viz-vars td { word-break: break-word; }
 @media (max-width: 860px) { .viz-layout { grid-template-columns: 1fr; } .viz-count { margin-left: 0; } }
+
+/* --- Phase 6: dashboard --- */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 8px 0 18px; }
+.stat-card { background: var(--bg); border: 1px solid #222632; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.stat-value { font-size: 1.7rem; font-weight: 700; }
+.stat-value small { font-size: 0.85rem; font-weight: 500; color: var(--muted); }
+.stat-label { font-weight: 600; font-size: 0.9rem; }
+.stat-note { font-size: 0.8rem; margin: 2px 0; }
+.calendar { display: flex; gap: 3px; overflow-x: auto; padding: 4px 0; }
+.cal-week { display: flex; flex-direction: column; gap: 3px; }
+.cal-day { width: 13px; height: 13px; border-radius: 3px; background: #1c212c; display: inline-block; }
+.cal-day.blank { background: transparent; }
+.cal-day.lvl-1 { background: #14532d; }
+.cal-day.lvl-2 { background: #15803d; }
+.cal-day.lvl-3 { background: #22c55e; }
+.cal-day.lvl-4 { background: #86efac; }
+.cal-legend { display: flex; align-items: center; gap: 4px; font-size: 0.75rem; margin: 6px 0 0; }
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 20px; }
+.next-title { font-size: 1.1rem; font-weight: 600; margin: 4px 0; }
+.recent-list, .weak-list { list-style: none; padding: 0; margin: 4px 0 0; }
+.recent-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid #222632; font-size: 0.92rem; }
+.recent-list li:last-child { border-bottom: 0; }
+.recent-list .verdict { font-weight: 600; }
+.recent-meta { font-size: 0.82rem; white-space: nowrap; }
+.weak-list li { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid #222632; }
+.weak-list li:last-child { border-bottom: 0; }
+.weak-list .muted { font-size: 0.82rem; }
+@media (max-width: 560px) { .recent-list li { grid-template-columns: 1fr auto; } .recent-meta { grid-column: 1 / -1; } }
+
+/* --- Phase 5: AI tutor --- */
+.ai-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.ai-check { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.ai-answer { background: var(--bg); border: 1px solid #222632; border-radius: 8px; padding: 4px 14px; margin: 8px 0; }

@@ -7,6 +7,7 @@ function matches(doc, filter) {
     const v = doc[k];
     if (cond && typeof cond === 'object' && !(cond instanceof Date) && !Array.isArray(cond)) {
       if ('$in' in cond) return cond.$in.some((x) => same(x, v));
+      if ('$gte' in cond) return v >= cond.$gte;
       if ('$nin' in cond) return !cond.$nin.some((x) => same(x, v));
       if ('$regex' in cond) return new RegExp(cond.$regex).test(String(v ?? ''));
       throw new Error(`fake db: unsupported operator in ${JSON.stringify(cond)}`);

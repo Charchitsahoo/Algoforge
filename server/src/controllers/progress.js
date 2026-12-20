@@ -1,7 +1,7 @@
 import { ApiError } from '../middleware/error.js';
 import { isSlug } from '../validators/problems.js';
 
-export function createProgressHandlers({ Progress, catalog, service }) {
+export function createProgressHandlers({ Progress, catalog, service, stats }) {
   async function summary(req, res) {
     const [meta, solvedDocs] = await Promise.all([
       catalog.getMeta(),
@@ -32,5 +32,14 @@ export function createProgressHandlers({ Progress, catalog, service }) {
     res.json({ progress: service.present(doc) || null });
   }
 
-  return { summary, forProblem };
+  // Streaks, calendar, recent submissions, weak topics and a suggested next problem.
+  // `tz` is the browser's offset from UTC in minutes (east positive), so "today" matches the user's day.
+  async function statsHandler(req, res) {
+    let tzMin = Number.parseInt(req.query.tz, 10);
+    if (!Number.isInteger(tzMin) || tzMin < -840 || tzMin > 840) tzMin = 0;
+    res.set('Cache-Control', 'private, no-store');
+    res.json(await stats.getStats(req.user.id, { tzMin }));
+  }
+
+  return { summary, forProblem, stats: statsHandler };
 }

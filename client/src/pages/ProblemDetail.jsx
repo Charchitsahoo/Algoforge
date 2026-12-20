@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
 import RichText from '../components/RichText.jsx';
 import ResultPanel, { verdictLabel } from '../components/ResultPanel.jsx';
+import AiTutor from '../components/AiTutor.jsx';
 import { LANGUAGES, getHistory, getMeta, getProblem, getProgress, runCode, runCustom, submitCode } from '../lib/problemsApi.js';
 
 // Monaco and its wrapper load only when a problem page opens.
@@ -217,6 +218,9 @@ export default function ProblemDetail() {
             ))}
           </>
         )}
+
+        <h2>Need help?</h2>
+        <AiTutor slug={problem.slug} language={lang} getCode={() => code} lastVerdict={result?.mode !== 'custom' ? result?.verdict : undefined} signedIn={!!user} />
 
         <h2>Solution notes</h2>
         <details className="reveal">
