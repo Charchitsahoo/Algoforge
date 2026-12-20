@@ -101,3 +101,43 @@ Starter plan removes spin-down. The GitHub keep-alive job keeps **Atlas** from p
 | `TRUST_PROXY` | yes on Render | Whole number 0 to 5. Use `3` on Render (see A5). The code default is 1. |
 | `COOKIE_SAMESITE` | optional | Defaults to `none` in production |
 | `PORT` | no | Set by Render |
+
+---
+
+## Part B: Frontend on Vercel
+
+### B1. How the frontend reaches the API (decided in Phase 6)
+The browser only talks to your Vercel site. `client/vercel.json` forwards every `/api/*` request to the
+Render backend, and sends all other paths to `index.html` so refreshing `/dashboard` or `/login` works.
+
+Why: Vercel (`vercel.app`) and Render (`onrender.com`) are different sites, so a login cookie set by Render
+would be a third-party cookie. Safari and every iPhone browser block those, which would break sign-in. Through the
+proxy the cookie belongs to the Vercel domain and works everywhere. Requests are also same-origin, so the
+browser skips the CORS preflight round trip.
+
+`vercel.json` contains the Render address (`https://algoforge-api-fm1c.onrender.com`). If that address ever
+changes, edit the `destination` line.
+
+### B2. Vercel environment variables
+| Variable | Value |
+|---|---|
+| `VITE_API_URL` | **Leave unset or empty** (proxy mode). Set it only to call a backend directly, which breaks login in Safari. |
+| `VITE_GOOGLE_CLIENT_ID` | Your Google OAuth Web client ID (public, not a secret) |
+
+Vite bakes `VITE_*` values in at build time, so change them and **redeploy**. Never put backend secrets in a `VITE_` variable.
+
+### B3. Render settings that go with the proxy (done in Phases 7 and 9)
+| Render variable | Value |
+|---|---|
+| `CLIENT_URL` | Your exact Vercel address, e.g. `https://your-app.vercel.app` |
+| `COOKIE_SAMESITE` | `lax` (the cookie is now same-site, which is also safer against CSRF) |
+| `TRUST_PROXY` | Re-measure with `/debug/ip` (steps in A5). Vercel sits in front of Render now, so the proxy chain changes. |
+
+### B4. Local checks
+```powershell
+cd client
+npm ci
+npm test          # api client tests
+npm run build     # production build into dist/
+npm run preview   # serves the build on :4173, proxying /api to localhost:5000
+```

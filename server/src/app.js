@@ -53,6 +53,11 @@ export function createApp() {
   // Deeper check that pings MongoDB (also counts as activity for Atlas)
   app.use('/api/health', healthRouter);
 
+  // Auth responses are per-user: never let a CDN (Vercel's proxy) or the browser cache them
+  app.use('/api/auth', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/api/auth', authRouter);
 
   // TEMPORARY diagnostic, off unless DEBUG_CLIENT_IP=1. Shows what the proxy chain delivers so you

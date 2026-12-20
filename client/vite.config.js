@@ -8,6 +8,8 @@ export default defineConfig({
     // Same-origin in dev: no CORS preflight, so every API call saves a round trip
     proxy: { '/api': 'http://localhost:5000' },
   },
+  // `npm run preview` serves the production build; proxy /api the same way vercel.json does
+  preview: { port: 4173, proxy: { '/api': 'http://localhost:5000' } },
   build: {
     target: 'es2022',
     rollupOptions: {
