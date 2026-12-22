@@ -1,10 +1,13 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Link, NavLink, useLocation } from 'react-router-dom';
-import Home from './pages/Home.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 
-// Lazy-loaded so the first paint ships only what it needs
+// Lazy-loaded so the first paint ships only what it needs. The landing page carries an animation library that no
+// other page uses, so it is split out too, and requested straight away when it is the page being opened.
+const loadHome = () => import('./pages/Home.jsx');
+if (typeof window !== 'undefined' && window.location.pathname === '/') loadHome().catch(() => {});
+const Home = lazy(loadHome);
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Register = lazy(() => import('./pages/Register.jsx'));
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
@@ -47,7 +50,7 @@ export default function App() {
     <div className="app">
       {!home && <Nav />}
       <main className={wide ? 'wide' : home ? 'landing' : undefined}>
-        <Suspense fallback={<p className="muted">Loading…</p>}>
+        <Suspense fallback={home ? <div style={{ minHeight: '100vh', background: '#fff' }} /> : <p className="muted">Loading…</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />

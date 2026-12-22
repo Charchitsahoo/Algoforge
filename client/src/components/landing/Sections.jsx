@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Icon from './Icon.jsx';
@@ -7,7 +7,8 @@ import CodeBlock from './CodeBlock.jsx';
 import RichText from '../RichText.jsx';
 import Tile, { Mascot } from './art/Tiles.jsx';
 import { StepArt, CtaScene } from './art/Scenes.jsx';
-import { useScrollFill } from './fx.jsx';
+import { AnimatePresence, m } from 'motion/react';
+import { Magnetic, SpringCard, TabPill, Trail, Unfold } from './motion.jsx';
 import { FEATURES, STEPS, HINT_LEVELS, previewText } from '../../lib/landing.js';
 import { LANGUAGES } from '../../lib/problemsApi.js';
 
@@ -15,7 +16,7 @@ const TONES = ['blue', 'pink', 'lilac', 'green', 'yellow', 'peach']; // one past
 
 function FeatureCard({ f, i }) {
   return (
-    <Reveal delay={(i % 3) * 70} as="article" className={`lp-feature lp-tile-${TONES[i]}`}>
+    <SpringCard as="article" i={i % 3} tilt={[-3, 0, 3][i % 3]} className={`lp-feature lp-tile-${TONES[i]}`}>
       <Link to={f.to} className="lp-feature-link" aria-label={`${f.title}: ${f.cta}`}>
         <span className="lp-feature-art" aria-hidden="true"><Tile kind={f.icon} /></span>
         <span className="lp-feature-body">
@@ -25,7 +26,7 @@ function FeatureCard({ f, i }) {
           <span className="lp-feature-cta">{f.cta} <Icon name="arrow" size={15} /></span>
         </span>
       </Link>
-    </Reveal>
+    </SpringCard>
   );
 }
 
@@ -46,7 +47,8 @@ export function Features() {
 }
 
 export function HowItWorks() {
-  const [ref, fill] = useScrollFill();
+  const ref = useRef(null);
+  const [reached, setReached] = useState(0);
   return (
     <section className="lp-section" aria-labelledby="lp-how-title">
       <div className="lp-wrap">
@@ -54,16 +56,19 @@ export function HowItWorks() {
           <p className="lp-kicker">How AlgoForge works</p>
           <h2 id="lp-how-title">From first problem to real understanding</h2>
         </Reveal>
-        <ol className="lp-steps" ref={ref} style={{ '--fill': fill }}>
+        <div ref={ref}>
+        <Trail target={ref} onStep={setReached} />
+        <ol className="lp-steps">
           {STEPS.map((s, i) => (
-            <Reveal key={s.n} as="li" delay={i * 90} className={`lp-step${fill >= (i + 0.35) / STEPS.length ? ' lit' : ''}`}>
+            <SpringCard key={s.n} as="li" i={i} className={`lp-step${reached > i ? ' lit' : ''}`}>
               <span className="lp-step-n" aria-hidden="true">{s.n}</span>
               <span className="lp-step-art" aria-hidden="true"><StepArt n={s.n} /></span>
               <h3><span className="sr-only">Step {s.n}: </span>{s.title}</h3>
               <p>{s.text}</p>
-            </Reveal>
+            </SpringCard>
           ))}
         </ol>
+        </div>
       </div>
     </section>
   );
@@ -86,22 +91,22 @@ export function AiSection() {
           <h2 id="lp-ai-title">Your Personal AI Coding Companion</h2>
           <p className="lp-sub">Go beyond finding the correct answer. Understand the logic behind every problem with intelligent AI assistance.</p>
           <ul className="lp-caps">
-            {CAPS.map((c) => (
-              <li key={c.title}>
+            {CAPS.map((c, i) => (
+              <m.li key={c.title} initial={{ opacity: 0, x: -36 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, amount: 0.6 }} transition={{ type: 'spring', stiffness: 130, damping: 18, delay: 0.1 + i * 0.12 }}>
                 <span className="lp-cap-icon"><Icon name={c.icon} size={18} /></span>
                 <div><h3>{c.title}</h3><p>{c.text}</p></div>
-              </li>
+              </m.li>
             ))}
           </ul>
         </Reveal>
         <Reveal delay={100} className="lp-chat">
-          <span className="lp-chat-mascot" aria-hidden="true"><Mascot size={92} /></span>
+          <span className="lp-chat-mascot" aria-hidden="true"><m.span className="lp-block" initial={{ y: 60, scale: 0.4, rotate: -25 }} whileInView={{ y: 0, scale: 1, rotate: 0 }} viewport={{ once: true }} whileHover={{ rotate: [0, -10, 10, -6, 0], transition: { duration: 0.6 } }} transition={{ type: 'spring', stiffness: 170, damping: 10, delay: 0.35 }}><Mascot size={92} /></m.span></span>
           <div className="lp-chat-bar"><Icon name="sparkles" size={15} /> AI tutor <span className="lp-illus-tag static">Example</span></div>
           <div className="lp-bubble lp-bubble-user">My two-sum solution times out on big inputs. Why?</div>
           <div className="lp-levels" role="tablist" aria-label="Hint level (example)">
             {HINT_LEVELS.map((h) => (
               <button key={h.level} type="button" role="tab" aria-selected={level === h.level} className={level === h.level ? 'on' : ''} onClick={() => setLevel(h.level)}>
-                {h.level}. {h.label}
+                {level === h.level && <TabPill id="lp-hint" />}<span>{h.level}. {h.label}</span>
               </button>
             ))}
           </div>
@@ -131,7 +136,7 @@ export function PracticePreview({ problem }) {
           <h2 id="lp-practice-title">Read, code and check, all on one screen</h2>
           <p className="lp-sub">This is a real problem from the library. Open it to write code, run it and submit.</p>
         </Reveal>
-        <Reveal className="lp-workspace">
+        <Unfold className="lp-workspace">
           <div className="lp-ws-left">
             <div className="lp-prob-head">
               <h3>{problem.title}</h3>
@@ -149,7 +154,7 @@ export function PracticePreview({ problem }) {
             <div className="lp-ws-toolbar">
               <div className="lp-lang" role="tablist" aria-label="Preview language">
                 {LANGUAGES.map((l) => (
-                  <button key={l.key} type="button" role="tab" aria-selected={lang === l.key} className={lang === l.key ? 'on' : ''} onClick={() => setLang(l.key)}>{l.label}</button>
+                  <button key={l.key} type="button" role="tab" aria-selected={lang === l.key} className={lang === l.key ? 'on' : ''} onClick={() => setLang(l.key)}>{lang === l.key && <TabPill id="lp-lang" />}<span>{l.label}</span></button>
                 ))}
               </div>
               <div className="lp-ws-actions">
@@ -157,7 +162,11 @@ export function PracticePreview({ problem }) {
                 <Link to={to} className="lp-btn lp-btn-primary lp-btn-sm">Submit</Link>
               </div>
             </div>
-            <CodeBlock code={code} lang={lang === 'python' ? 'python' : 'generic'} label={`${LANG_LABEL[lang]} starter code`} />
+            <AnimatePresence mode="wait" initial={false}>
+              <m.div key={lang} className="lp-codeswap" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16 }}>
+                <CodeBlock code={code} lang={lang === 'python' ? 'python' : 'generic'} label={`${LANG_LABEL[lang]} starter code`} />
+              </m.div>
+            </AnimatePresence>
             <div className="lp-ws-results">
               <p className="lp-ws-label">Test cases</p>
               <ul>
@@ -172,7 +181,7 @@ export function PracticePreview({ problem }) {
               <p className="lp-ws-note">Run and Submit open this problem, where your code is really executed and judged.</p>
             </div>
           </div>
-        </Reveal>
+        </Unfold>
       </div>
     </section>
   );
@@ -206,7 +215,7 @@ export function FinalCta() {
           <div className="lp-cta-copy">
             <h2 id="lp-cta-title">Your Next Coding Breakthrough Starts Here.</h2>
             <p>Stop memorizing solutions. Start understanding algorithms.</p>
-            <Link to={user ? '/problems' : '/register'} className="lp-btn lp-btn-primary lp-btn-lg">Start Your DSA Journey <Icon name="arrow" size={18} /></Link>
+            <Magnetic><Link to={user ? '/problems' : '/register'} className="lp-btn lp-btn-primary lp-btn-lg">Start Your DSA Journey <Icon name="arrow" size={18} /></Link></Magnetic>
           </div>
           <div className="lp-cta-scene"><CtaScene /></div>
         </Reveal>

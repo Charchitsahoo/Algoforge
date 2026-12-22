@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { m } from 'motion/react';
 import Icon from './Icon.jsx';
 import Reveal from './Reveal.jsx';
 import { bubbleFrames, DEMO_ARRAY } from '../../lib/landing.js';
@@ -48,10 +49,10 @@ export default function VisualizerDemo() {
             {f.arr.map((v, k) => {
               const cls = last || k >= f.arr.length - f.done ? 'is-done' : k === f.a || k === f.b ? (f.swapped ? 'is-swap' : 'is-cmp') : '';
               return (
-                <div key={k} className="lp-demo-col">
+                <m.div key={v} layout="position" transition={{ type: 'spring', stiffness: 330, damping: 26 }} className="lp-demo-col">
                   <div className={`lp-demo-bar ${cls}`} style={{ height: `${(v / max) * 100}%`, '--c': BUILD_COLORS[(v - 1) % BUILD_COLORS.length] }} />
                   <span>{v}</span>
-                </div>
+                </m.div>
               );
             })}
           </div>

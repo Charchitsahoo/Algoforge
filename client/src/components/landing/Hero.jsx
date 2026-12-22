@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 import CodeBlock from './CodeBlock.jsx';
@@ -5,6 +6,9 @@ import HeroScene from './art/HeroScene.jsx';
 import { HERO_CODE } from '../../lib/landing.js';
 import { useTyped, WordReveal } from './fx.jsx';
 import { useInView } from './hooks.js';
+import { Magnetic, RiseText } from './motion.jsx';
+
+const TITLE = ['Master', 'DSA.', 'Build', 'Logic.'];
 
 // The picture's overlay cards: code that types itself out, then a pass chip and a hint appear. A picture of the
 // product, not a running editor.
@@ -37,14 +41,15 @@ export default function Hero() {
         <div className="lp-hero-copy">
           <p className="lp-eyebrow"><span className="lp-pulse" aria-hidden="true" /> DSA practice, visualizers and AI hints in one place</p>
           <h1 id="lp-hero-title">
-            Master DSA. Build Logic.<br />
-            <span className="lp-gradient-text">Become a Better Developer.</span>
+            {TITLE.map((w, i) => <Fragment key={w}><RiseText delay={0.05 + i * 0.07}>{w}</RiseText>{' '}</Fragment>)}<br />
+            <RiseText delay={0.36} className="lp-gradient-text">Become a Better</RiseText>{' '}
+            <RiseText delay={0.46} className="lp-gradient-text lp-gradient-b">Developer.</RiseText>
           </h1>
           <div ref={leadRef}>
             <WordReveal className="lp-lead" seen={leadSeen} text="Your complete workspace for mastering Data Structures and Algorithms. Practice problems, visualize algorithms, understand your mistakes, and accelerate your coding journey." />
           </div>
           <div className="lp-cta-row">
-            <Link to="/problems" className="lp-btn lp-btn-primary lp-btn-lg">Start Practicing <Icon name="arrow" size={18} /></Link>
+            <Magnetic><Link to="/problems" className="lp-btn lp-btn-primary lp-btn-lg">Start Practicing <Icon name="arrow" size={18} /></Link></Magnetic>
             <a href="#features" className="lp-btn lp-btn-ghost lp-btn-lg">Explore Features</a>
           </div>
           <ul className="lp-trust">

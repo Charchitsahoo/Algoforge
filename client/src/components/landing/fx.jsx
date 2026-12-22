@@ -120,7 +120,7 @@ export function useTyped(text, active, { speed = 22, start = 350 } = {}) {
     let i = 0;
     let timer;
     const tick = () => {
-      i += 1;
+      i += 2; // two characters at a time keeps the whole snippet under about three seconds
       setN(i);
       if (i < text.length) timer = setTimeout(tick, speed + (text[i] === '\n' ? 120 : 0));
     };

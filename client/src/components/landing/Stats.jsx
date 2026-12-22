@@ -18,7 +18,7 @@ function Stat({ label, value, active }) {
 export default function PlatformStats() {
   const [meta, setMeta] = useState({ state: 'loading' });
   const [tools, setTools] = useState(null);
-  const [ref, seen] = useInView({ threshold: 0.3 });
+  const [ref, seen] = useInView({ threshold: 0, rootMargin: '0px' });
 
   useEffect(() => {
     let live = true;

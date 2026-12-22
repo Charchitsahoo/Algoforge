@@ -7,6 +7,7 @@ import VisualizerDemo from '../components/landing/Demo.jsx';
 import TopicMarquee from '../components/landing/Marquee.jsx';
 import { GrainDefs } from '../components/landing/art/kit.jsx';
 import { ScrollProgress } from '../components/landing/fx.jsx';
+import { MotionRoot } from '../components/landing/motion.jsx';
 import Footer from '../components/landing/Footer.jsx';
 import { FALLBACK_PROBLEM, SAMPLE_SLUG } from '../lib/landing.js';
 import { getProblem, peekProblem } from '../lib/problemsApi.js';
@@ -34,6 +35,7 @@ export default function Home() {
   }, []);
 
   return (
+    <MotionRoot>
     <div className="lp">
       <a className="lp-skip" href="#lp-main">Skip to content</a>
       <GrainDefs />
@@ -53,5 +55,6 @@ export default function Home() {
       </div>
       <Footer />
     </div>
+    </MotionRoot>
   );
 }
