@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tokenizePython, tokenizeGeneric, countAt, easeOutCubic, previewText, FEATURES, STEPS, HERO_CODE, FALLBACK_PROBLEM } from '../src/lib/landing.js';
+import { tokenizePython, tokenizeGeneric, countAt, easeOutCubic, previewText, FEATURES, STEPS, HERO_CODE, FALLBACK_PROBLEM, bubbleFrames, DEMO_ARRAY, HINT_LEVELS } from '../src/lib/landing.js';
 
 const join = (toks) => toks.map((t) => t.v).join('');
 
@@ -39,4 +39,21 @@ test('content: six distinct features with real routes, three steps', () => {
 test('previewText keeps the first paragraphs only', () => {
   assert.equal(previewText('a\n\nb\n\nc', 2), 'a\n\nb');
   assert.equal(previewText(undefined), '');
+});
+
+test('bubble sort frames end sorted, never touch the input and only swap neighbours', () => {
+  const input = DEMO_ARRAY.slice();
+  const frames = bubbleFrames(input);
+  assert.deepEqual(input, DEMO_ARRAY);
+  const last = frames.at(-1);
+  assert.deepEqual(last.arr, DEMO_ARRAY.slice().sort((a, b) => a - b));
+  assert.equal(last.done, DEMO_ARRAY.length);
+  for (const f of frames.slice(0, -1)) assert.equal(f.b, f.a + 1);
+  assert.ok(frames.length < 200);
+  assert.deepEqual(bubbleFrames([]).at(-1).arr, []);
+  assert.deepEqual(bubbleFrames([1, 2, 3]).at(-1).arr, [1, 2, 3]);
+});
+
+test('hint levels are ordered 1 to 3', () => {
+  assert.deepEqual(HINT_LEVELS.map((h) => h.level), [1, 2, 3]);
 });

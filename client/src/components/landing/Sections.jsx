@@ -5,10 +5,32 @@ import Icon from './Icon.jsx';
 import Reveal from './Reveal.jsx';
 import CodeBlock from './CodeBlock.jsx';
 import RichText from '../RichText.jsx';
-import { FEATURES, STEPS, previewText } from '../../lib/landing.js';
+import Art from './Art.jsx';
+import { useGlow, useScrollFill } from './fx.jsx';
+import { FEATURES, STEPS, HINT_LEVELS, previewText } from '../../lib/landing.js';
 import { LANGUAGES } from '../../lib/problemsApi.js';
 
 const HUES = [222, 262, 190, 152, 36, 330]; // one quiet accent per feature card
+
+function FeatureCard({ f, i }) {
+  const glow = useGlow();
+  return (
+    <Reveal delay={(i % 3) * 70} as="article" className="lp-feature lp-spot" style={{ '--h': HUES[i] }}>
+      <div ref={glow} className="lp-feature-inner">
+        <Link to={f.to} className="lp-feature-link" aria-label={`${f.title}: ${f.cta}`}>
+          <span className="lp-feature-art" aria-hidden="true"><Art kind={f.icon === 'list' ? 'list' : f.icon} /></span>
+          <span className="lp-feature-top">
+            <span className="lp-feature-icon"><Icon name={f.icon} size={20} /></span>
+            <span className="lp-feature-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+          </span>
+          <h3>{f.title}</h3>
+          <p>{f.text}</p>
+          <span className="lp-feature-cta">{f.cta} <Icon name="arrow" size={15} /></span>
+        </Link>
+      </div>
+    </Reveal>
+  );
+}
 
 export function Features() {
   return (
@@ -19,19 +41,7 @@ export function Features() {
           <h2 id="lp-features-title">Everything You Need to Master DSA</h2>
         </Reveal>
         <div className="lp-feature-grid">
-          {FEATURES.map((f, i) => (
-            <Reveal key={f.title} delay={(i % 3) * 70} as="article" className="lp-feature" style={{ '--h': HUES[i] }}>
-              <Link to={f.to} className="lp-feature-link" aria-label={`${f.title}: ${f.cta}`}>
-                <span className="lp-feature-top">
-                  <span className="lp-feature-icon"><Icon name={f.icon} size={22} /></span>
-                  <span className="lp-feature-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-                </span>
-                <h3>{f.title}</h3>
-                <p>{f.text}</p>
-                <span className="lp-feature-cta">{f.cta} <Icon name="arrow" size={15} /></span>
-              </Link>
-            </Reveal>
-          ))}
+          {FEATURES.map((f, i) => <FeatureCard key={f.title} f={f} i={i} />)}
         </div>
       </div>
     </section>
@@ -39,6 +49,7 @@ export function Features() {
 }
 
 export function HowItWorks() {
+  const [ref, fill] = useScrollFill();
   return (
     <section className="lp-section lp-section-alt" aria-labelledby="lp-how-title">
       <div className="lp-wrap">
@@ -46,9 +57,9 @@ export function HowItWorks() {
           <p className="lp-kicker">How AlgoForge works</p>
           <h2 id="lp-how-title">From first problem to real understanding</h2>
         </Reveal>
-        <ol className="lp-steps">
+        <ol className="lp-steps" ref={ref} style={{ '--fill': fill }}>
           {STEPS.map((s, i) => (
-            <Reveal key={s.n} as="li" delay={i * 90} className="lp-step">
+            <Reveal key={s.n} as="li" delay={i * 90} className={`lp-step${fill >= (i + 0.35) / STEPS.length ? ' lit' : ''}`}>
               <span className="lp-step-n" aria-hidden="true">{s.n}</span>
               <span className="lp-step-icon"><Icon name={s.icon} size={22} /></span>
               <h3><span className="sr-only">Step {s.n}: </span>{s.title}</h3>
@@ -68,6 +79,8 @@ const CAPS = [
 ];
 
 export function AiSection() {
+  const [level, setLevel] = useState(2);
+  const hint = HINT_LEVELS.find((h) => h.level === level);
   return (
     <section className="lp-section" aria-labelledby="lp-ai-title">
       <div className="lp-wrap lp-ai-grid">
@@ -84,15 +97,21 @@ export function AiSection() {
             ))}
           </ul>
         </Reveal>
-        <Reveal delay={100} className="lp-chat" aria-hidden="true">
+        <Reveal delay={100} className="lp-chat">
           <div className="lp-chat-bar"><Icon name="sparkles" size={15} /> AI tutor <span className="lp-illus-tag static">Example</span></div>
           <div className="lp-bubble lp-bubble-user">My two-sum solution times out on big inputs. Why?</div>
-          <div className="lp-bubble lp-bubble-ai">
-            <p>Look at your inner loop: for every number you scan the rest of the array again. That is <code>O(n²)</code>.</p>
-            <p>Ask yourself: while walking the array once, what single fact about earlier numbers would let you answer &ldquo;is my partner already here?&rdquo; in constant time?</p>
-            <div className="lp-bubble-meta"><span>Target: O(n) time</span><span>Hint level 2</span></div>
+          <div className="lp-levels" role="tablist" aria-label="Hint level (example)">
+            {HINT_LEVELS.map((h) => (
+              <button key={h.level} type="button" role="tab" aria-selected={level === h.level} className={level === h.level ? 'on' : ''} onClick={() => setLevel(h.level)}>
+                {h.level}. {h.label}
+              </button>
+            ))}
           </div>
-          <div className="lp-bubble lp-bubble-user">Got it, a hash map from value to index.</div>
+          <div className="lp-bubble lp-bubble-ai" key={level} role="tabpanel" aria-live="polite">
+            <p>{hint.text}</p>
+            <div className="lp-bubble-meta"><span>Hint level {hint.level}</span><span>No full solution</span></div>
+          </div>
+          <p className="lp-chat-note">Pick a level to see how much help each one gives. A written example, not a live reply.</p>
         </Reveal>
       </div>
     </section>
@@ -182,14 +201,17 @@ export function About() {
 
 export function FinalCta() {
   const { user } = useAuth();
+  const glow = useGlow();
   return (
     <section className="lp-cta" aria-labelledby="lp-cta-title">
       <div className="lp-wrap">
+        <div className="lp-cta-wrap" ref={glow}>
         <Reveal className="lp-cta-card">
           <h2 id="lp-cta-title">Your Next Coding Breakthrough Starts Here.</h2>
           <p>Stop memorizing solutions. Start understanding algorithms.</p>
           <Link to={user ? '/problems' : '/register'} className="lp-btn lp-btn-light lp-btn-lg">Start Your DSA Journey <Icon name="arrow" size={18} /></Link>
         </Reveal>
+        </div>
       </div>
     </section>
   );

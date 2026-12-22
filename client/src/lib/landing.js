@@ -95,3 +95,40 @@ export const countAt = (target, elapsed, duration) => Math.round(target * easeOu
 export function previewText(description, paragraphs = 2) {
   return String(description || '').split(/\n{2,}/).slice(0, paragraphs).join('\n\n');
 }
+
+/**
+ * Frames for the small bubble sort demo. Each frame is { arr, a, b, swapped, done } where a and b are the two
+ * positions being compared and `done` is how many values at the right end are already in place.
+ * Pure and deterministic; the input array is never changed.
+ */
+export function bubbleFrames(input) {
+  const arr = input.slice();
+  const frames = [];
+  const n = arr.length;
+  let done = 0;
+  for (let pass = 0; pass < n - 1; pass++) {
+    let swappedAny = false;
+    for (let j = 0; j < n - 1 - pass; j++) {
+      frames.push({ arr: arr.slice(), a: j, b: j + 1, swapped: false, done });
+      if (arr[j] > arr[j + 1]) {
+        [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+        swappedAny = true;
+        frames.push({ arr: arr.slice(), a: j, b: j + 1, swapped: true, done });
+      }
+    }
+    done = pass + 1;
+    if (!swappedAny) break;
+  }
+  frames.push({ arr: arr.slice(), a: -1, b: -1, swapped: false, done: n });
+  return frames;
+}
+
+export const DEMO_ARRAY = [6, 3, 8, 2, 7, 4, 1];
+
+// What the tutor says at each hint level for the example question in the AI section. A picture of the
+// behaviour, written by hand; nothing here is a live model reply.
+export const HINT_LEVELS = [
+  { level: 1, label: 'Nudge', text: 'Your inner loop rescans the array for every number. Is there something you could remember from the numbers you have already seen?' },
+  { level: 2, label: 'Stronger hint', text: 'Walk the array once. For each value, ask whether its partner (target minus the value) was already seen, and find that out in constant time.' },
+  { level: 3, label: 'Outline', text: '1. Keep a map from value to index.  2. For each x, look up target - x.  3. If found, return both indices.  4. Otherwise store x.  Expected cost: O(n) time, O(n) space.' },
+];

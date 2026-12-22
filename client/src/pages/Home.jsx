@@ -3,6 +3,9 @@ import LandingNav from '../components/landing/LandingNav.jsx';
 import Hero from '../components/landing/Hero.jsx';
 import PlatformStats from '../components/landing/Stats.jsx';
 import { Features, HowItWorks, AiSection, PracticePreview, About, FinalCta } from '../components/landing/Sections.jsx';
+import VisualizerDemo from '../components/landing/Demo.jsx';
+import TopicMarquee from '../components/landing/Marquee.jsx';
+import { ScrollProgress } from '../components/landing/fx.jsx';
 import Footer from '../components/landing/Footer.jsx';
 import { FALLBACK_PROBLEM, SAMPLE_SLUG } from '../lib/landing.js';
 import { getProblem, peekProblem } from '../lib/problemsApi.js';
@@ -32,11 +35,14 @@ export default function Home() {
   return (
     <div className="lp">
       <a className="lp-skip" href="#lp-main">Skip to content</a>
+      <ScrollProgress />
       <LandingNav />
       <div id="lp-main" tabIndex={-1}>
         <Hero problem={problem} />
         <PlatformStats />
+        <TopicMarquee />
         <Features />
+        <VisualizerDemo />
         <HowItWorks />
         <AiSection />
         <PracticePreview problem={problem} />
