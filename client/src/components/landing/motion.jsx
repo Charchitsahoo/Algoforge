@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LazyMotion, MotionConfig, domMax, m, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 import { Mascot } from './art/Tiles.jsx';
+import { useLandingTheme } from './theme.jsx';
 
 // Animation building blocks for the landing page, made with Motion (https://motion.dev, MIT). Only the landing
 // page imports this file, so no other page downloads the library.
@@ -98,6 +99,7 @@ export function Trail({ target, onStep }) {
   const path = useRef(null);
   const reduced = useReducedMotion();
   const [stops, setStops] = useState([]);
+  const idle = useLandingTheme().theme === 'dark' ? '#36405f' : '#d5dbea';
   const { scrollYProgress } = useScroll({ target, offset: ['start 0.85', 'end 0.7'] });
   const progress = useSpring(scrollYProgress, { stiffness: 90, damping: 24, restDelta: 0.001 });
   const x = useMotionValue(20);
@@ -127,9 +129,9 @@ export function Trail({ target, onStep }) {
 
   return (
     <svg className="lp-trail" viewBox="0 -64 1100 170" aria-hidden="true" focusable="false">
-      <path ref={path} d={TRAIL} fill="none" stroke="#d5dbea" strokeWidth="5" strokeDasharray="2 14" strokeLinecap="round" />
+      <path ref={path} d={TRAIL} fill="none" stroke={idle} strokeWidth="5" strokeDasharray="2 14" strokeLinecap="round" />
       <m.path d={TRAIL} fill="none" stroke="#3b6cf6" strokeWidth="5" style={{ pathLength: reduced ? 1 : progress }} />
-      {stops.map(([cx, cy], i) => <TrailStop key={i} cx={cx} cy={cy} at={STOPS[i]} progress={progress} color={['#3b6cf6', '#2fa866', '#ee5a45'][i]} reduced={reduced} />)}
+      {stops.map(([cx, cy], i) => <TrailStop key={`${idle}${i}`} idle={idle} cx={cx} cy={cy} at={STOPS[i]} progress={progress} color={['#3b6cf6', '#2fa866', '#ee5a45'][i]} reduced={reduced} />)}
       <m.g style={{ x, y, rotate, originX: '0px', originY: '0px', transformBox: 'view-box' }}>
         <g className="lp-walker" transform="translate(-26 -56)"><Mascot size={52} /></g>
       </m.g>
@@ -137,9 +139,9 @@ export function Trail({ target, onStep }) {
   );
 }
 
-function TrailStop({ cx, cy, at, progress, color, reduced }) {
+function TrailStop({ idle, cx, cy, at, progress, color, reduced }) {
   const r = useTransform(progress, [at - 0.05, at], reduced ? [13, 13] : [7, 13]);
-  const fill = useTransform(progress, [at - 0.05, at], reduced ? [color, color] : ['#d5dbea', color]);
+  const fill = useTransform(progress, [at - 0.05, at], reduced ? [color, color] : [idle, color]);
   return <><m.circle cx={cx} cy={cy} r={r} style={{ fill }} /><circle cx={cx} cy={cy} r="4.5" fill="#fff" /></>;
 }
 

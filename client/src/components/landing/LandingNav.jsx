@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Icon, { Logo } from './Icon.jsx';
+import { ThemeToggle } from './theme.jsx';
 
 export default function LandingNav() {
   const { user, loading, logout } = useAuth();
@@ -52,6 +53,7 @@ export default function LandingNav() {
           )}
         </nav>
 
+        <ThemeToggle />
         <button type="button" className="lp-menu-btn" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="lp-menu" onClick={() => setOpen((v) => !v)}>
           <Icon name={open ? 'close' : 'menu'} size={22} />
         </button>

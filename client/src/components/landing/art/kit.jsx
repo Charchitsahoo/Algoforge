@@ -30,7 +30,7 @@ export const grain = { filter: 'url(#lpGrain)' };
 
 export function Cloud({ x, y, s = 1, drift = 0, dur = 24, animate = true, fill = '#fff' }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} opacity="0.95">
+    <g className="sc-cloud" transform={`translate(${x} ${y}) scale(${s})`} opacity="0.95">
       <g>
         {animate && drift ? <animateTransform attributeName="transform" type="translate" values={`0 0; ${drift} 0; 0 0`} dur={`${dur}s`} repeatCount="indefinite" /> : null}
         <rect x="0" y="14" width="74" height="22" rx="11" fill={fill} />
@@ -47,9 +47,10 @@ export function Sun({ x, y, r = 22, animate = true }) {
     <g transform={`translate(${x} ${y})`}>
       <g>
         {animate ? <animateTransform attributeName="transform" type="rotate" values="0;360" dur="40s" repeatCount="indefinite" /> : null}
-        {rays.map((a) => <rect key={a} x="-2" y={-r - 15} width="4" height="10" rx="2" fill={C.yellow} transform={`rotate(${a})`} />)}
+        {rays.map((a) => <rect key={a} x="-2" y={-r - 15} width="4" height="10" rx="2" fill={C.yellow} className="sc-ray" transform={`rotate(${a})`} />)}
       </g>
-      <circle r={r} fill={C.yellow} style={grain} />
+      <circle r={r} fill={C.yellow} style={grain} className="sc-orb" />
+      <g className="sc-night" fill="#d9d2b4"><circle cx={-r * 0.35} cy={-r * 0.25} r={r * 0.2} /><circle cx={r * 0.3} cy={r * 0.3} r={r * 0.26} /><circle cx={r * 0.3} cy={-r * 0.42} r={r * 0.12} /></g>
     </g>
   );
 }
@@ -61,7 +62,7 @@ export function Person({ x, y, s = 1, skin = C.skinA, hair = C.ink, top = C.blue
   const sitting = pose === 'sit';
   const body = sitting ? -6 : 0; // sitting people are a little lower
   return (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
+    <g className="sc-person" transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
       {sitting ? (
         <>
           <rect x="-8" y="-30" width="34" height="9" rx="4" fill={bottom} />
@@ -122,12 +123,21 @@ export function Building({ w = 40, h, color, windows = true, label }) {
       <rect x="0" y={-h} width={w} height={h} rx="4" fill={color} style={grain} />
       <rect x="0" y={-h} width={w} height="7" rx="3" fill="#fff" opacity="0.28" />
       {windows && Array.from({ length: rows }).map((_, r) => (
-        <g key={r} opacity="0.55">
+        <g key={r} className="sc-win" opacity="0.55">
           <rect x="7" y={-h + 16 + r * 16} width="9" height="8" rx="2" fill="#fff" />
           <rect x={w - 16} y={-h + 16 + r * 16} width="9" height="8" rx="2" fill="#fff" />
         </g>
       ))}
-      {label != null ? <text x={w / 2} y={-h - 8} textAnchor="middle" fontSize="12" fontWeight="700" fill={C.ink} fontFamily="Inter, system-ui, sans-serif">{label}</text> : null}
+      {label != null ? <text className="sc-label" x={w / 2} y={-h - 8} textAnchor="middle" fontSize="12" fontWeight="700" fill={C.ink} fontFamily="Inter, system-ui, sans-serif">{label}</text> : null}
+    </g>
+  );
+}
+
+/** Night sky, shown by the dark theme only. `spots` are [x, y, radius]. */
+export function Stars({ spots }) {
+  return (
+    <g className="sc-night" fill="#fff">
+      {spots.map(([x, y, r], i) => <circle key={i} className="sc-star" cx={x} cy={y} r={r} style={{ animationDelay: `${(i % 5) * 0.7}s` }} />)}
     </g>
   );
 }

@@ -1,4 +1,4 @@
-import { BUILD_COLORS, Building, Cloud, Confetti, C, Person, Sun, grain } from './kit.jsx';
+import { BUILD_COLORS, Building, Cloud, Confetti, C, Person, Stars, Sun, grain } from './kit.jsx';
 import { prefersReducedMotion } from '../fx.jsx';
 import { m } from 'motion/react';
 
@@ -55,14 +55,15 @@ export function CtaScene() {
   const hs = [92, 130, 70, 156, 104, 120, 84, 148, 76, 118];
   return (
     <m.svg viewBox="0 0 1000 240" preserveAspectRatio="xMidYMax slice" className="lp-cta-svg" aria-hidden="true" focusable="false" initial="hide" whileInView="show" viewport={{ once: true, amount: 0.35 }}>
+      <Stars spots={[[40, 40, 1.8], [220, 24, 1.4], [300, 60, 1.2], [372, 18, 1.8], [620, 22, 1.4], [690, 58, 1.8], [742, 16, 1.2], [860, 18, 1.5], [966, 30, 1.7]]} />
       <Cloud x={90} y={26} s={0.9} drift={20} dur={28} animate={animate} fill="#fff" />
       <Cloud x={780} y={40} s={0.7} drift={-18} dur={24} animate={animate} fill="#fff" />
       <Sun x={900} y={52} r={20} animate={animate} />
       {hs.map((h, i) => (
         <g key={i} transform={`translate(${30 + i * 98} 190)`}><m.g custom={i} variants={rise}><Building w={66} h={h} color={BUILD_COLORS[i % BUILD_COLORS.length]} windows /></m.g></g>
       ))}
-      <path d="M0 196 C180 176 360 200 520 192 S860 176 1000 190 L1000 240 L0 240Z" fill={C.green} style={grain} />
-      <path d="M0 220 C200 206 420 226 600 218 S900 206 1000 214 L1000 240 L0 240Z" fill="#27935a" style={grain} />
+      <path d="M0 196 C180 176 360 200 520 192 S860 176 1000 190 L1000 240 L0 240Z" className="sc-hill" fill={C.green} style={grain} />
+      <path d="M0 220 C200 206 420 226 600 218 S900 206 1000 214 L1000 240 L0 240Z" className="sc-hill-near" fill="#27935a" style={grain} />
       <m.g custom={0} variants={jump}><Person x={250} y={228} s={0.95} pose="cheer" top={C.red} bottom={C.ink} hair="#3a2b2b" skin={C.skinB} animate={animate} /></m.g>
       <m.g custom={1} variants={jump}><Person x={500} y={232} s={1} pose="wave" top={C.yellow} bottom="#2b3a67" hair="#7a3b1d" skin={C.skinA} animate={animate} /></m.g>
       <m.g custom={2} variants={jump}><Person x={760} y={228} s={0.95} pose="cheer" top={C.blue} bottom={C.ink} hair={C.ink} skin={C.skinC} animate={animate} /></m.g>

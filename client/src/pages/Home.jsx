@@ -11,7 +11,9 @@ import { MotionRoot } from '../components/landing/motion.jsx';
 import Footer from '../components/landing/Footer.jsx';
 import { FALLBACK_PROBLEM, SAMPLE_SLUG } from '../lib/landing.js';
 import { getProblem, peekProblem } from '../lib/problemsApi.js';
+import { LandingTheme } from '../components/landing/theme.jsx';
 import '../landing.css';
+import '../landing.theme.css'; // after landing.css: the theme switch and the dark theme
 
 // One real problem from the library feeds both previews. The built-in copy is used only until it loads, or if
 // the API can't be reached.
@@ -36,6 +38,7 @@ export default function Home() {
 
   return (
     <MotionRoot>
+    <LandingTheme>
     <div className="lp">
       <a className="lp-skip" href="#lp-main">Skip to content</a>
       <GrainDefs />
@@ -55,6 +58,7 @@ export default function Home() {
       </div>
       <Footer />
     </div>
+    </LandingTheme>
     </MotionRoot>
   );
 }

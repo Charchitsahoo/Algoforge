@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon, { Logo } from './Icon.jsx';
 import { REPO_URL } from '../../lib/landing.js';
+import { ThemePicker } from './theme.jsx';
 import { api } from '../../lib/api.js';
 
 // The old home page showed the API and database status. It lives on as a small line in the footer.
@@ -54,6 +55,7 @@ export default function Footer() {
       <div className="lp-wrap">
         <div className="lp-footer-bottom">
           <p>&copy; {new Date().getFullYear()} AlgoForge. All rights reserved.</p>
+          <ThemePicker />
           <Status />
         </div>
       </div>

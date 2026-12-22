@@ -5,7 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="AlgoForge: practice data structures and algorithms with a code editor, step-by-step visualizers, dry runs and AI hints." />
     <meta name="theme-color" content="#ffffff" />
-    <script>document.documentElement.classList.add('js');</script>
+    <script>
+      document.documentElement.classList.add('js');
+      // Landing page only: pick its light or dark theme before the first paint. Mirrors src/lib/landingTheme.js.
+      if (location.pathname === '/') {
+        var pref = null;
+        try { pref = localStorage.getItem('algoforge:landing-theme'); } catch (e) {}
+        var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-lp-theme', dark ? 'dark' : 'light');
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0b0e17');
+      }
+    </script>
+    <style>
+      html[data-lp-theme='light'] { background: #ffffff; }
+      html[data-lp-theme='dark'] { background: #0b0e17; color-scheme: dark; }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />

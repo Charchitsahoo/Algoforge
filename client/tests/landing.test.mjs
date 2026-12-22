@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CANVAS, THEME_KEY, cleanPref, resolveTheme } from '../src/lib/landingTheme.js';
 import { tokenizePython, tokenizeGeneric, countAt, easeOutCubic, previewText, FEATURES, STEPS, HERO_CODE, FALLBACK_PROBLEM, bubbleFrames, DEMO_ARRAY, HINT_LEVELS } from '../src/lib/landing.js';
 
 const join = (toks) => toks.map((t) => t.v).join('');
@@ -56,4 +58,25 @@ test('bubble sort frames end sorted, never touch the input and only swap neighbo
 
 test('hint levels are ordered 1 to 3', () => {
   assert.deepEqual(HINT_LEVELS.map((h) => h.level), [1, 2, 3]);
+});
+
+test('theme preference: explicit choices win, anything else follows the system', () => {
+  assert.equal(resolveTheme('light', true), 'light');
+  assert.equal(resolveTheme('dark', false), 'dark');
+  assert.equal(resolveTheme('system', true), 'dark');
+  assert.equal(resolveTheme(null, false), 'light');
+  assert.equal(cleanPref('purple'), 'system');
+});
+
+test('the pre-paint script in index.html agrees with the theme module and only runs on the landing page', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes(`getItem('${THEME_KEY}')`));
+  assert.ok(html.includes("location.pathname === '/'"));
+  for (const colour of Object.values(CANVAS)) assert.ok(html.includes(colour));
+});
+
+test('every dark rule is scoped to the landing page', () => {
+  const css = readFileSync(new URL('../src/landing.theme.css', import.meta.url), 'utf8').split('dark theme ----------')[1];
+  const body = css.slice(css.indexOf('*/') + 2).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '').replace(/@media[^{]*\{/g, '');
+  for (const [, selector] of body.matchAll(/([^{}]+)\{/g)) assert.match(selector, /data-lp-theme='dark'/, selector.trim());
 });

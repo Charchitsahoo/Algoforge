@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { C, BUILD_COLORS, Building, Cloud, Person, Sun, grain } from './kit.jsx';
+import { C, BUILD_COLORS, Building, Cloud, Person, Stars, Sun, grain } from './kit.jsx';
 import { bubbleFrames, DEMO_ARRAY } from '../../../lib/landing.js';
 import { prefersReducedMotion } from '../fx.jsx';
 import { m } from 'motion/react';
@@ -77,7 +77,8 @@ export default function HeroScene() {
           <clipPath id="lpHeroClip"><rect width="600" height="460" rx="34" /></clipPath>
         </defs>
         <g clipPath="url(#lpHeroClip)">
-          <rect width="600" height="460" fill="#e8f0ff" />
+          <rect width="600" height="460" fill="#e8f0ff" className="sc-sky" />
+          <Stars spots={[[40, 60, 1.6], [96, 34, 1.1], [168, 28, 1.8], [262, 52, 1.2], [286, 130, 1.5], [330, 30, 1.7], [372, 96, 1.1], [410, 150, 1.4], [470, 104, 1.8], [560, 150, 1.3], [586, 40, 1.5], [500, 196, 1.1], [30, 190, 1.4], [262, 210, 1.2]]} />
           <Layer p={p} depth={-14} sink={70}><Sun x={528} y={74} animate={animate} /></Layer>
           <Layer p={p} depth={26} sink={36}>
           <Cloud x={70} y={40} s={1.1} drift={26} dur={26} animate={animate} />
@@ -86,7 +87,7 @@ export default function HeroScene() {
           </Layer>
 
           {/* far hill, then the skyline of array values, then the near hill */}
-          <path d="M0 330 C110 292 210 306 310 326 S500 304 600 318 L600 460 L0 460Z" fill="#bfe6cf" style={grain} />
+          <path d="M0 330 C110 292 210 306 310 326 S500 304 600 318 L600 460 L0 460Z" className="sc-hill-far" fill="#bfe6cf" style={grain} />
           <Layer p={p} depth={8} sink={26}>
           {DEMO_ARRAY.map((v, k) => {
             const i = posOf(v);
@@ -100,17 +101,17 @@ export default function HeroScene() {
             );
           })}
           </Layer>
-          <path d="M0 384 C120 352 260 378 380 372 S540 354 600 366 L600 460 L0 460Z" fill={C.green} style={grain} />
-          <path d="M0 420 C140 398 300 424 430 414 S560 402 600 410 L600 460 L0 460Z" fill="#27935a" style={grain} />
+          <path d="M0 384 C120 352 260 378 380 372 S540 354 600 366 L600 460 L0 460Z" fill={C.green} className="sc-hill" style={grain} />
+          <path d="M0 420 C140 398 300 424 430 414 S560 402 600 410 L600 460 L0 460Z" className="sc-hill-near" fill="#27935a" style={grain} />
 
           {/* blossom tree */}
-          <g>
+          <g className="sc-tree">
             <m.path d="M150 400 L150 222" stroke={C.trunk} strokeWidth="14" strokeLinecap="round" fill="none" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.6, delay: 0.25, ease: 'easeOut', opacity: { duration: 0.01, delay: 0.25 } }} />
             {edges.map(([a, b]) => (
               <m.path key={`${a}-${b}`} d={`M${TREE[a].x} ${TREE[a].y} L${TREE[b].x} ${TREE[b].y}`} fill="none" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.35, delay: a === 0 ? 0.75 : 1, opacity: { duration: 0.01, delay: a === 0 ? 0.75 : 1 } }} stroke={C.trunk} strokeWidth="5" strokeLinecap="round" />
             ))}
             <m.g initial={{ scale: 0 }} animate={{ scale: 1 }} style={{ originX: 0.5, originY: 1 }} transition={{ type: 'spring', stiffness: 90, damping: 12, delay: 0.95 }}>
-            <g style={grain} fill="#fbd0e2">
+            <g className="sc-blossom" style={grain} fill="#fbd0e2">
               <circle cx="66" cy="104" r="34" /><circle cx="124" cy="96" r="36" /><circle cx="176" cy="96" r="36" /><circle cx="234" cy="104" r="34" />
               <circle cx="96" cy="150" r="30" /><circle cx="204" cy="150" r="30" /><circle cx="150" cy="140" r="34" />
             </g>
@@ -144,7 +145,7 @@ export default function HeroScene() {
           <Person x={338} y={420} s={0.95} pose="wave" top={C.red} bottom="#2b3a67" hair="#3a2b2b" skin={C.skinB} animate={animate} />
           <Person x={452} y={428} s={0.9} pose="point" top={C.yellow} bottom={C.ink} hair="#7a3b1d" skin={C.skinA} flip animate={animate} />
           </Layer>
-          <g fill="#27935a" style={grain}>
+          <g className="sc-grass" fill="#27935a" style={grain}>
             <path d="M20 440 q4 -22 8 0z" /><path d="M28 440 q6 -28 10 0z" /><path d="M560 436 q4 -22 8 0z" /><path d="M568 436 q6 -26 10 0z" />
           </g>
           <g><circle cx="262" cy="436" r="4" fill={C.yellow} /><circle cx="282" cy="442" r="3.4" fill={C.pink} /><circle cx="520" cy="440" r="4" fill={C.red} /></g>

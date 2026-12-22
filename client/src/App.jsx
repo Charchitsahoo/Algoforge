@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route, Link, NavLink, useLocation } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { useAuth } from './context/AuthContext.jsx';
+import { CANVAS, currentTheme } from './lib/landingTheme.js';
 
 // Lazy-loaded so the first paint ships only what it needs. The landing page carries an animation library that no
 // other page uses, so it is split out too, and requested straight away when it is the page being opened.
@@ -50,7 +51,7 @@ export default function App() {
     <div className="app">
       {!home && <Nav />}
       <main className={wide ? 'wide' : home ? 'landing' : undefined}>
-        <Suspense fallback={home ? <div style={{ minHeight: '100vh', background: '#fff' }} /> : <p className="muted">Loading…</p>}>
+        <Suspense fallback={home ? <div style={{ minHeight: '100vh', background: CANVAS[currentTheme()] }} /> : <p className="muted">Loading…</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />

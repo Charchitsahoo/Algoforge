@@ -64,7 +64,7 @@ function Assistant() {
       <g transform="translate(26 26) scale(0.95)"><Mascot size={120} /></g>
       <g className="t-bubble">
         <rect x="136" y="30" width="124" height="64" rx="18" fill="#fff" stroke="#1f243022" />
-        <path d="M144 88 l-14 14 l26 -8z" fill="#fff" />
+        <path className="t-tail" d="M144 88 l-14 14 l26 -8z" fill="#fff" />
         <rect x="152" y="46" width="84" height="7" rx="3.5" fill="#1f2430" opacity="0.75" />
         <rect x="152" y="60" width="64" height="7" rx="3.5" fill="#1f2430" opacity="0.25" />
         <g className="t-dots"><circle cx="156" cy="80" r="3.4" fill={C.blue} /><circle cx="168" cy="80" r="3.4" fill={C.blue} /><circle cx="180" cy="80" r="3.4" fill={C.blue} /></g>
