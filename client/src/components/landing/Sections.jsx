@@ -5,29 +5,26 @@ import Icon from './Icon.jsx';
 import Reveal from './Reveal.jsx';
 import CodeBlock from './CodeBlock.jsx';
 import RichText from '../RichText.jsx';
-import Art from './Art.jsx';
-import { useGlow, useScrollFill } from './fx.jsx';
+import Tile, { Mascot } from './art/Tiles.jsx';
+import { StepArt, CtaScene } from './art/Scenes.jsx';
+import { useScrollFill } from './fx.jsx';
 import { FEATURES, STEPS, HINT_LEVELS, previewText } from '../../lib/landing.js';
 import { LANGUAGES } from '../../lib/problemsApi.js';
 
-const HUES = [222, 262, 190, 152, 36, 330]; // one quiet accent per feature card
+const TONES = ['blue', 'pink', 'lilac', 'green', 'yellow', 'peach']; // one pastel per feature tile
 
 function FeatureCard({ f, i }) {
-  const glow = useGlow();
   return (
-    <Reveal delay={(i % 3) * 70} as="article" className="lp-feature lp-spot" style={{ '--h': HUES[i] }}>
-      <div ref={glow} className="lp-feature-inner">
-        <Link to={f.to} className="lp-feature-link" aria-label={`${f.title}: ${f.cta}`}>
-          <span className="lp-feature-art" aria-hidden="true"><Art kind={f.icon === 'list' ? 'list' : f.icon} /></span>
-          <span className="lp-feature-top">
-            <span className="lp-feature-icon"><Icon name={f.icon} size={20} /></span>
-            <span className="lp-feature-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-          </span>
+    <Reveal delay={(i % 3) * 70} as="article" className={`lp-feature lp-tile-${TONES[i]}`}>
+      <Link to={f.to} className="lp-feature-link" aria-label={`${f.title}: ${f.cta}`}>
+        <span className="lp-feature-art" aria-hidden="true"><Tile kind={f.icon} /></span>
+        <span className="lp-feature-body">
+          <span className="lp-feature-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
           <h3>{f.title}</h3>
           <p>{f.text}</p>
           <span className="lp-feature-cta">{f.cta} <Icon name="arrow" size={15} /></span>
-        </Link>
-      </div>
+        </span>
+      </Link>
     </Reveal>
   );
 }
@@ -51,7 +48,7 @@ export function Features() {
 export function HowItWorks() {
   const [ref, fill] = useScrollFill();
   return (
-    <section className="lp-section lp-section-alt" aria-labelledby="lp-how-title">
+    <section className="lp-section" aria-labelledby="lp-how-title">
       <div className="lp-wrap">
         <Reveal className="lp-head">
           <p className="lp-kicker">How AlgoForge works</p>
@@ -61,7 +58,7 @@ export function HowItWorks() {
           {STEPS.map((s, i) => (
             <Reveal key={s.n} as="li" delay={i * 90} className={`lp-step${fill >= (i + 0.35) / STEPS.length ? ' lit' : ''}`}>
               <span className="lp-step-n" aria-hidden="true">{s.n}</span>
-              <span className="lp-step-icon"><Icon name={s.icon} size={22} /></span>
+              <span className="lp-step-art" aria-hidden="true"><StepArt n={s.n} /></span>
               <h3><span className="sr-only">Step {s.n}: </span>{s.title}</h3>
               <p>{s.text}</p>
             </Reveal>
@@ -98,6 +95,7 @@ export function AiSection() {
           </ul>
         </Reveal>
         <Reveal delay={100} className="lp-chat">
+          <span className="lp-chat-mascot" aria-hidden="true"><Mascot size={92} /></span>
           <div className="lp-chat-bar"><Icon name="sparkles" size={15} /> AI tutor <span className="lp-illus-tag static">Example</span></div>
           <div className="lp-bubble lp-bubble-user">My two-sum solution times out on big inputs. Why?</div>
           <div className="lp-levels" role="tablist" aria-label="Hint level (example)">
@@ -201,17 +199,17 @@ export function About() {
 
 export function FinalCta() {
   const { user } = useAuth();
-  const glow = useGlow();
   return (
     <section className="lp-cta" aria-labelledby="lp-cta-title">
       <div className="lp-wrap">
-        <div className="lp-cta-wrap" ref={glow}>
         <Reveal className="lp-cta-card">
-          <h2 id="lp-cta-title">Your Next Coding Breakthrough Starts Here.</h2>
-          <p>Stop memorizing solutions. Start understanding algorithms.</p>
-          <Link to={user ? '/problems' : '/register'} className="lp-btn lp-btn-light lp-btn-lg">Start Your DSA Journey <Icon name="arrow" size={18} /></Link>
+          <div className="lp-cta-copy">
+            <h2 id="lp-cta-title">Your Next Coding Breakthrough Starts Here.</h2>
+            <p>Stop memorizing solutions. Start understanding algorithms.</p>
+            <Link to={user ? '/problems' : '/register'} className="lp-btn lp-btn-primary lp-btn-lg">Start Your DSA Journey <Icon name="arrow" size={18} /></Link>
+          </div>
+          <div className="lp-cta-scene"><CtaScene /></div>
         </Reveal>
-        </div>
       </div>
     </section>
   );

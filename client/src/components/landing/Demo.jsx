@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
 import Reveal from './Reveal.jsx';
 import { bubbleFrames, DEMO_ARRAY } from '../../lib/landing.js';
 import { prefersReducedMotion } from './fx.jsx';
+import { BUILD_COLORS } from './art/kit.jsx';
 
 const shuffled = () => {
   const a = DEMO_ARRAY.slice();
@@ -34,7 +35,7 @@ export default function VisualizerDemo() {
   const max = Math.max(...DEMO_ARRAY);
 
   return (
-    <section className="lp-section" aria-labelledby="lp-demo-title">
+    <section className="lp-section lp-section-alt" aria-labelledby="lp-demo-title">
       <div className="lp-wrap lp-demo">
         <Reveal className="lp-demo-copy">
           <p className="lp-kicker">Visualizer</p>
@@ -48,7 +49,7 @@ export default function VisualizerDemo() {
               const cls = last || k >= f.arr.length - f.done ? 'is-done' : k === f.a || k === f.b ? (f.swapped ? 'is-swap' : 'is-cmp') : '';
               return (
                 <div key={k} className="lp-demo-col">
-                  <div className={`lp-demo-bar ${cls}`} style={{ height: `${(v / max) * 100}%` }} />
+                  <div className={`lp-demo-bar ${cls}`} style={{ height: `${(v / max) * 100}%`, '--c': BUILD_COLORS[(v - 1) % BUILD_COLORS.length] }} />
                   <span>{v}</span>
                 </div>
               );
